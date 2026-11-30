@@ -156,7 +156,7 @@ class MatMulJobState:
         job_id: int,
         matrix_size: int = 160,
         grid_size: int = 4,
-        repeats: int = 450,
+        repeats: int = 10,
         custom_a: Any = None,
         custom_b: Any = None,
         formula: str = "random_normal",
@@ -297,7 +297,7 @@ class DataParallelTrainingJobState:
         tasks_per_round: int = 2,
         batch_size: int = 64,
         lr: float = 0.28,
-        repeats: int = 120,
+        repeats: int = 5,
         custom_samples: Any = None,
     ):
         self.job_id = job_id

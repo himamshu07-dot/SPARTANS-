@@ -11,7 +11,7 @@ set -e
 cd "$(dirname "$0")"
 
 COORDINATOR_URL="${1:-http://127.0.0.1:8080}"
-NUM_WORKERS="${2:-2}"
+NUM_WORKERS="${2:-1}"
 
 if [ ! -d ".venv" ]; then
   echo "[GPUShare Agent] Creating Python virtual environment (.venv)..."

@@ -192,8 +192,11 @@
 
             <div class="grid-3">
               <div class="form-group">
-                <label>Hours Needed</label>
-                <input type="number" step="0.5" min="0.5" id="jobHours" value="1.0" required />
+                <label>Hardware Requirement</label>
+                <select id="jobHardwareReq">
+                  <option value="any">GPU or Safe Eco-CPU (1-Thread Cool Mode)</option>
+                  <option value="gpu_only">Dedicated GPU Only (Reject CPU-only PCs)</option>
+                </select>
               </div>
               <div class="form-group">
                 <label>Time Window Start (HH:MM)</label>
@@ -204,6 +207,7 @@
                 <input type="text" id="jobWinEnd" value="23:59" required />
               </div>
             </div>
+            <input type="hidden" id="jobHours" value="1.0" />
 
             <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
               Send Signed Calculation Job to GPUShare Marketplace &rarr;
@@ -412,7 +416,7 @@
 
       let config = {};
       if (task_type === 'gradient_step') {
-        config = { num_rounds: v1, tasks_per_round: v2, batch_size: 64, lr: 0.28, repeats: 130 };
+        config = { num_rounds: v1, tasks_per_round: v2, batch_size: 64, lr: 0.28, repeats: 5 };
         if (mode === 'custom_paste') {
           try {
             const rows = parseMatrixText(document.getElementById('customMatrixA').value);
@@ -425,7 +429,7 @@
           }
         }
       } else {
-        config = { matrix_size: v1, grid_size: v2, repeats: 450 };
+        config = { matrix_size: v1, grid_size: v2, repeats: 10 };
         if (mode === 'custom_paste') {
           try {
             const matA = parseMatrixText(document.getElementById('customMatrixA').value);
@@ -448,11 +452,13 @@
         }
       }
 
+      config.require_gpu = (document.getElementById('jobHardwareReq').value === 'gpu_only');
+
       const payload = {
         title: document.getElementById('jobTitle').value,
         task_type,
         price_per_hour: parseFloat(document.getElementById('jobPrice').value),
-        hours_needed: parseFloat(document.getElementById('jobHours').value),
+        hours_needed: parseFloat(document.getElementById('jobHours').value || '1.0'),
         window_start: document.getElementById('jobWinStart').value,
         window_end: document.getElementById('jobWinEnd').value,
         config

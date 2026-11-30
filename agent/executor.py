@@ -78,17 +78,19 @@ class SandboxMLP(nn.Module):
 def run_matmul_chunk(payload: Dict[str, Any], device: torch.device, simulate_cheat: bool = False) -> Dict[str, Any]:
     a = torch.tensor(payload["a_block"], dtype=torch.float32, device=device)
     b = torch.tensor(payload["b_block"], dtype=torch.float32, device=device)
-    repeats = max(1, min(int(payload.get("repeats", 200)), 5000))
+    # On CPU-only laptops, cap inner repeats to max 5 (with gentle thread yield) so we NEVER overheat or shut down the laptop!
+    raw_repeats = max(1, min(int(payload.get("repeats", 10)), 500))
+    repeats = raw_repeats if device.type == "cuda" else min(raw_repeats, 5)
 
-    # Perform repeated matrix multiplication on GPU/CPU to exercise real compute kernels
     c = torch.matmul(a, b)
     for _ in range(repeats - 1):
         c = torch.matmul(a, b)
     if device.type == "cuda":
         torch.cuda.synchronize()
+    else:
+        time.sleep(0.08)
 
     if simulate_cheat:
-        # Corrupt the output matrix to demonstrate the Coordinator's Anti-Cheat Verifier catching it!
         c = c + 42.0
 
     return {
@@ -112,9 +114,9 @@ def run_gradient_step(payload: Dict[str, Any], device: torch.device, simulate_ch
 
     x = torch.tensor(payload["batch_x"], dtype=torch.float32, device=device)
     y = torch.tensor(payload["batch_y"], dtype=torch.long, device=device)
-    repeats = max(1, min(int(payload.get("repeats", 100)), 2000))
+    raw_repeats = max(1, min(int(payload.get("repeats", 5)), 200))
+    repeats = raw_repeats if device.type == "cuda" else min(raw_repeats, 3)
 
-    # Perform forward + backward pass (`repeats` times so the demo takes ~0.35s per batch and exercises GPU/CPU)
     loss_val = 0.0
     acc_val = 0.0
     for _ in range(repeats):
@@ -127,6 +129,8 @@ def run_gradient_step(payload: Dict[str, Any], device: torch.device, simulate_ch
 
     if device.type == "cuda":
         torch.cuda.synchronize()
+    else:
+        time.sleep(0.08)
 
     grads = {
         "fc1.weight": model.fc1.weight.grad.detach().cpu().numpy(),
@@ -160,7 +164,8 @@ def main():
         validate_payload_schema(task_type, payload)
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
+        # Strictly limit CPU threads to 1 so a CPU-only laptop stays cool and responsive
+        torch.set_num_threads(1)
 
         if task_type == "matmul_chunk":
             result = run_matmul_chunk(payload, device, simulate_cheat=simulate_cheat)

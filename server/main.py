@@ -74,6 +74,7 @@ class CreateJobRequest(BaseModel):
     hours_needed: float = Field(default=1.0, gt=0)
     window_start: str = "00:00"
     window_end: str = "23:59"
+    require_gpu: bool = False
     config: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -245,7 +246,7 @@ def initialize_workload_for_job(job_row: Dict[str, Any]) -> Union[MatMulJobState
     if task_type == "matmul_chunk":
         matrix_size = int(cfg.get("matrix_size", 160))
         grid_size = int(cfg.get("grid_size", 4))
-        repeats = int(cfg.get("repeats", 450))
+        repeats = int(cfg.get("repeats", 10))
         custom_a = cfg.get("custom_a")
         custom_b = cfg.get("custom_b")
         formula = str(cfg.get("formula", "random_normal"))
@@ -263,7 +264,7 @@ def initialize_workload_for_job(job_row: Dict[str, Any]) -> Union[MatMulJobState
         tasks_per_round = int(cfg.get("tasks_per_round", 2))
         batch_size = int(cfg.get("batch_size", 64))
         lr = float(cfg.get("lr", 0.28))
-        repeats = int(cfg.get("repeats", 120))
+        repeats = int(cfg.get("repeats", 5))
         custom_samples = cfg.get("custom_samples")
         state = DataParallelTrainingJobState(
             job_id=job_id,
@@ -423,6 +424,10 @@ async def dispatch_tick():
                 if not is_within_time_window(booking["slot_start"], booking["slot_end"], now_hhmm):
                     continue
                 if profile and not is_within_time_window(profile["avail_start"], profile["avail_end"], now_hhmm):
+                    continue
+                # If job explicitly requires a dedicated GPU, do not dispatch to CPU-only workers
+                job_cfg = json.loads(job.get("config_json") or "{}")
+                if job_cfg.get("require_gpu") and w.specs.get("device") == "cpu":
                     continue
                 chosen_worker = w
                 break

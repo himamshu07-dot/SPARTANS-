@@ -58,7 +58,7 @@ def ensure_seeded(force_reset: bool = False):
             "tasks_per_round": 2,
             "batch_size": 64,
             "lr": 0.28,
-            "repeats": 130,
+            "repeats": 5,
         }
         conn.execute(
             """
@@ -79,7 +79,7 @@ def ensure_seeded(force_reset: bool = False):
         matmul_cfg = {
             "matrix_size": 160,
             "grid_size": 4,
-            "repeats": 450,
+            "repeats": 10,
         }
         conn.execute(
             """

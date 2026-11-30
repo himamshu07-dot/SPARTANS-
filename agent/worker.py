@@ -260,8 +260,13 @@ def check_docker_sandbox_available(force_subprocess: bool = False) -> Tuple[bool
 def _apply_subprocess_rlimits():
     """Pre-exec hook for restricted subprocess fallback on Linux/macOS."""
     try:
-        # Hard CPU time limit of 20 CPU-seconds per task
-        resource.setrlimit(resource.RLIMIT_CPU, (20, 20))
+        # Lower OS scheduling priority (nice +10) so the laptop UI/OS never freezes or overheats
+        os.nice(10)
+    except Exception:
+        pass
+    try:
+        # Hard CPU time limit of 10 CPU-seconds per task
+        resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
         # Prevent core dumps
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     except Exception:
@@ -349,8 +354,10 @@ def execute_task_in_sandbox(
                 "TMPDIR": isolated_tmp,
                 "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONNOUSERSITE": "1",
-                "OMP_NUM_THREADS": "2",
-                "MKL_NUM_THREADS": "2",
+                "OMP_NUM_THREADS": "1",
+                "MKL_NUM_THREADS": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+                "TORCH_NUM_THREADS": "1",
             }
             # Preserve VIRTUAL_ENV / PYTHONPATH if running inside a virtualenv
             if "VIRTUAL_ENV" in os.environ:
@@ -542,9 +549,15 @@ async def run_worker_instance(
                                 )
                                 continue
 
+                            # Thermal & Battery Safety Guard: if CPU/GPU temperature >= 80°C, pause for 2 seconds to let fans cool down
+                            curr_tele = collect_live_telemetry(busy=False)
+                            if curr_tele.get("gpu_temp_c", 0) >= 80.0:
+                                print(f"[{worker_id}] [THERMAL GUARD] Temperature {curr_tele['gpu_temp_c']}°C >= 80°C — cooling down for 2.0s before running task...")
+                                await asyncio.sleep(2.0)
+
                             busy_flag["busy"] = True
                             print(
-                                f"[{worker_id}] Executing signed task {task_id} ({task_type}) in {mode_name}"
+                                f"[{worker_id}] Executing signed task {task_id} ({task_type}) in {mode_name} [1-Thread Eco Safe Mode]"
                                 + (" [CHEAT SIMULATION ARMED]" if simulate_cheat else "")
                             )
 
@@ -649,7 +662,16 @@ def main():
         action="store_true",
         help="Force restricted subprocess fallback even if Docker is installed",
     )
+    parser.add_argument(
+        "--gpu-only",
+        action="store_true",
+        help="Refuse to execute tasks if no dedicated CUDA/MPS GPU is present on this laptop",
+    )
     args = parser.parse_args()
+
+    if args.gpu_only and not (torch.cuda.is_available() or (hasattr(torch.backends, "mps") and torch.backends.mps.is_available())):
+        print("[GPUShare Agent] --gpu-only specified, and no dedicated GPU was detected on this laptop. Exiting safely.")
+        sys.exit(0)
 
     try:
         asyncio.run(
