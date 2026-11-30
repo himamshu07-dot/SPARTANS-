@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Provider Portal — GPUShare Marketplace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge" style="background: linear-gradient(135deg, #10b981, #059669);">Provider Portal</span>
+      <span>GPUShare Idle GPU / RAM Provider Console (Laptop B)</span>
+    </div>
+    <div class="nav-links">
+      <span class="badge badge-blue" id="providerUserBadge">Authenticating...</span>
+      <span class="badge badge-green" id="providerEarningsBadge">Earnings: $0.0000</span>
+      <a class="nav-pill" href="/">Demo Hub</a>
+      <a class="nav-pill" href="/company">AI Company Portal</a>
+      <a class="nav-pill active" href="/provider">PC Provider Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Big Kill Switch + Hardware Telemetry Bar -->
+    <div class="grid-2" style="margin-bottom: 18px;">
+      <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="card-header" style="margin-bottom: 8px;">
+            <div class="card-title">Instant Hardware Kill Switch</div>
+            <span class="badge badge-green" id="killswitchStateBadge">STATUS: ACTIVE</span>
+          </div>
+          <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
+            One click halts all incoming tasks immediately, sends an encrypted pause control frame to your Worker Agent, and returns in-flight tasks to the Coordinator queue.
+          </p>
+        </div>
+        <button id="killswitchBtn" class="killswitch-btn killswitch-active" onclick="toggleKillSwitch()">
+          PAUSE / DISCONNECT WORKER AGENT NOW
+        </button>
+      </div>
+
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-title">Auto-Detected Machine &amp; Live Telemetry</div>
+          <span class="badge badge-blue" id="detectedDeviceName">Waiting for Agent...</span>
+        </div>
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">GPU / Compute Util</div>
+            <div class="stat-value" id="teleUtil">0.0%</div>
+            <div class="progress-track" style="margin-top:6px;">
+              <div class="progress-fill" id="teleUtilBar" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Core Temperature</div>
+            <div class="stat-value" id="teleTemp">42.0°C</div>
+            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px;" id="teleCores">CPU/GPU Thermal</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">System RAM Usage</div>
+            <div class="stat-value" id="teleRam">0.0 GB</div>
+            <div class="progress-track" style="margin-top:6px;">
+              <div class="progress-fill" id="teleRamBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left Column: Visual Privacy Proof Panel & Availability Window Config -->
+      <div>
+        <div class="card privacy-panel">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Privacy Proof &amp; Zero-Disk Access Inspector</span>
+            </div>
+            <span class="badge badge-green" id="isolationModeBadge">SANDBOX VERIFIED</span>
+          </div>
+
+          <div id="reducedIsolationWarning" class="warning-banner" style="display: none;"></div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+            <div class="stat-box" style="background: rgba(7, 10, 18, 0.75);">
+              <div class="stat-label">Container Host Volume Mounts</div>
+              <div class="stat-value" style="color: #34d399; font-size: 1.15rem;" id="proofMounts">[] (0 Mounts)</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">Zero access to personal files/disk</div>
+            </div>
+            <div class="stat-box" style="background: rgba(7, 10, 18, 0.75);">
+              <div class="stat-label">Whitelisted Signed Operations</div>
+              <div class="stat-value" style="color: #93c5fd; font-size: 0.95rem; margin-top: 8px;" id="proofWhitelist">matmul_chunk, gradient_step</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">All other task types rejected</div>
+            </div>
+          </div>
+
+          <!-- Clean Visual Security Checklist Table (replaces ugly raw JSON dump) -->
+          <table style="background: rgba(7, 10, 18, 0.65); border-radius: 8px; overflow: hidden; margin-bottom: 10px; font-size: 0.81rem;">
+            <tbody>
+              <tr>
+                <td style="color: var(--text-muted); width: 42%;">Arbitrary Code / Shell Exec</td>
+                <td><span class="badge badge-green">BLOCKED</span> <span style="font-size:0.77rem;">HMAC-SHA256 Signed Whitelist Only</span></td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-muted);">Payload Validation Gate</td>
+                <td><span class="badge badge-green">ACTIVE</span> <span style="font-size:0.77rem;">Strict Numeric Tensor AST Check (No Paths)</span></td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-muted);">Filesystem &amp; Scratch Space</td>
+                <td><span class="badge badge-blue" id="proofScratch">Read-Only Root + Ephemeral Scratch</span></td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-muted);">Network &amp; Wire Encryption</td>
+                <td><span class="badge badge-green">Fernet AES-128-CBC + HMAC-SHA256</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <details style="margin-bottom: 10px; font-size: 0.78rem; color: var(--text-muted);">
+            <summary style="cursor: pointer; user-select: none;">Inspect Raw Sandbox Attestation Payload (Optional)</summary>
+            <div class="code-block" id="privacyProofJson" style="font-size: 0.75rem; margin-top: 6px;"></div>
+          </details>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span style="font-size: 0.78rem; color: var(--text-muted);">
+              Want to prove the Coordinator catches tampered tensors?
+            </span>
+            <button class="btn btn-amber" style="padding: 5px 11px; font-size: 0.78rem;" onclick="armCheatSimulation()">
+              Simulate Byzantine/Corrupted Tensor (Test Anti-Cheat)
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Set Available Hours &amp; Time Slot Enforcement</div>
+            <span class="badge badge-blue" id="serverTimeNow">Server Time: --:--</span>
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">
+            The Coordinator enforces that tasks are <strong>only dispatched inside your declared availability window and booked job slot</strong>. Try setting a future slot (e.g. <code>23:50</code>–<code>23:59</code>) to watch the scheduler hold task dispatch!
+          </p>
+          <form onsubmit="saveAvailability(event)" class="grid-3" style="align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Available From (HH:MM)</label>
+              <input type="text" id="availStart" value="00:00" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Available Until (HH:MM)</label>
+              <input type="text" id="availEnd" value="23:59" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="height: 38px;">
+              Update Time Window
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right Column: Open Jobs Marketplace (One Active Booking at a Time!) + Live Task Log & Earnings -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Open Jobs Marketplace — Browse &amp; Accept</div>
+            <span class="badge badge-purple" id="bookingRuleBadge">1 Active Job at a Time</span>
+          </div>
+          <div id="openJobsContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live Task Execution Log &amp; Earnings Stream</div>
+            <span class="badge badge-green" id="totalTasksEarnedBadge">0 Tasks Completed</span>
+          </div>
+          <div class="log-box" id="providerTaskLog"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Provider Earnings Ledger Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Per-Task Compute-Seconds Billing Ledger</div>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Simulated micro-billing: credits provider per verified compute-second</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ledger ID</th>
+              <th>Job ID</th>
+              <th>Signed Task ID</th>
+              <th>Company Debited</th>
+              <th>Compute-Seconds</th>
+              <th>Rate ($/hr)</th>
+              <th>Credited Payout</th>
+            </tr>
+          </thead>
+          <tbody id="providerLedgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let providerJwt = localStorage.getItem('gpushare_provider_jwt') || '';
+    let providerUser = null;
+    let isPaused = false;
+    let latestState = null;
+
+    async function ensureProviderAuth() {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'laptop_b_gamer', password: 'password123' })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          providerJwt = data.token;
+          providerUser = data.user;
+          localStorage.setItem('gpushare_provider_jwt', providerJwt);
+          document.getElementById('providerUserBadge').textContent = `Provider: ${data.user.username} (ID #${data.user.id})`;
+        }
+      } catch (e) {}
+    }
+
+    async function toggleKillSwitch() {
+      const targetPaused = !isPaused;
+      const res = await fetch('/api/provider/killswitch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${providerJwt}`
+        },
+        body: JSON.stringify({ paused: targetPaused })
+      });
+      if (res.ok) {
+        await fetchLiveState();
+      }
+    }
+
+    async function saveAvailability(e) {
+      e.preventDefault();
+      const avail_start = document.getElementById('availStart').value.trim();
+      const avail_end = document.getElementById('availEnd').value.trim();
+      const res = await fetch('/api/provider/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${providerJwt}`
+        },
+        body: JSON.stringify({ avail_start, avail_end })
+      });
+      if (res.ok) {
+        await fetchLiveState();
+      }
+    }
+
+    async function acceptAndBookJob(jobId) {
+      const slot_start = document.getElementById('availStart').value.trim() || '00:00';
+      const slot_end = document.getElementById('availEnd').value.trim() || '23:59';
+      const res = await fetch(`/api/jobs/${jobId}/book`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${providerJwt}`
+        },
+        body: JSON.stringify({
+          booked_hours: 1.5,
+          slot_start,
+          slot_end
+        })
+      });
+      if (res.ok) {
+        await fetchLiveState();
+      } else {
+        const err = await res.json();
+        alert(err.detail || JSON.stringify(err));
+      }
+    }
+
+    async function cancelBooking(jobId) {
+      const res = await fetch(`/api/jobs/${jobId}/unbook`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${providerJwt}` }
+      });
+      if (res.ok) {
+        await fetchLiveState();
+      }
+    }
+
+    async function armCheatSimulation() {
+      const res = await fetch('/api/provider/simulate-cheat', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${providerJwt}` }
+      });
+      if (res.ok) {
+        await fetchLiveState();
+      } else {
+        const err = await res.json();
+        alert(err.detail || 'Connect a worker agent first!');
+      }
+    }
+
+    async function fetchLiveState() {
+      try {
+        const pid = providerUser ? providerUser.id : '';
+        const res = await fetch(`/api/state?provider_id=${pid}`);
+        if (!res.ok) return;
+        latestState = await res.json();
+        renderProviderUI();
+      } catch (e) {}
+    }
+
+    function renderProviderUI() {
+      if (!latestState) return;
+      const { users, profiles, jobs, workers, ledger, events, server_time_hhmm } = latestState;
+      document.getElementById('serverTimeNow').textContent = `Server Time: ${server_time_hhmm}`;
+
+      const prov = users.find(u => u.role === 'provider') || providerUser;
+      if (prov) {
+        providerUser = prov;
+        document.getElementById('providerEarningsBadge').textContent = `Earnings: $${prov.balance.toFixed(4)}`;
+      }
+
+      const prof = profiles.find(p => prov && p.provider_id === prov.id) || profiles[0];
+      if (prof) {
+        isPaused = Boolean(prof.paused);
+        const ksBtn = document.getElementById('killswitchBtn');
+        const ksBadge = document.getElementById('killswitchStateBadge');
+        if (isPaused) {
+          ksBtn.className = 'killswitch-btn killswitch-paused';
+          ksBtn.textContent = 'RESUME WORKER AGENT (CURRENTLY PAUSED)';
+          ksBadge.className = 'badge badge-red';
+          ksBadge.textContent = 'KILL SWITCH ENGAGED (PAUSED)';
+        } else {
+          ksBtn.className = 'killswitch-btn killswitch-active';
+          ksBtn.textContent = 'PAUSE / DISCONNECT WORKER AGENT NOW';
+          ksBadge.className = 'badge badge-green';
+          ksBadge.textContent = 'STATUS: ACTIVE & READY';
+        }
+      }
+
+      const myWorkers = workers.filter(w => !prov || w.provider_id === prov.id);
+      if (myWorkers.length > 0) {
+        const w = myWorkers[0];
+        document.getElementById('detectedDeviceName').textContent =
+          `${w.specs.gpu_name} (${myWorkers.length} Worker${myWorkers.length > 1 ? 's' : ''} Connected)`;
+
+        const maxUtil = Math.max(...myWorkers.map(x => x.telemetry.gpu_util_pct || 0));
+        const maxTemp = Math.max(...myWorkers.map(x => x.telemetry.gpu_temp_c || 42));
+        document.getElementById('teleUtil').textContent = `${maxUtil.toFixed(1)}%`;
+        document.getElementById('teleUtilBar').style.width = `${Math.min(100, maxUtil)}%`;
+        document.getElementById('teleTemp').textContent = `${maxTemp.toFixed(1)}°C`;
+        document.getElementById('teleCores').textContent = `${w.specs.cpu_cores} Logical Cores · Device: ${w.specs.device.toUpperCase()}`;
+        document.getElementById('teleRam').textContent = `${w.telemetry.ram_used_gb} / ${w.telemetry.ram_total_gb} GB`;
+        document.getElementById('teleRamBar').style.width = `${Math.min(100, w.telemetry.ram_pct)}%`;
+
+        const pp = w.privacy_proof;
+        const warnEl = document.getElementById('reducedIsolationWarning');
+        const isoBadge = document.getElementById('isolationModeBadge');
+        if (pp.isolation_warning) {
+          warnEl.style.display = 'block';
+          warnEl.textContent = pp.isolation_warning;
+          isoBadge.className = 'badge badge-amber';
+          isoBadge.textContent = 'RESTRICTED SUBPROCESS (REDUCED ISOLATION)';
+        } else {
+          warnEl.style.display = 'none';
+          isoBadge.className = 'badge badge-green';
+          isoBadge.textContent = 'DOCKER ZERO-MOUNT CONTAINER';
+        }
+        document.getElementById('proofMounts').textContent = `${JSON.stringify(pp.container_mounts)} (0 Host Mounts)`;
+        document.getElementById('proofWhitelist').textContent = (pp.whitelisted_tasks || []).join(', ');
+        document.getElementById('proofScratch').textContent = pp.scratch_space || 'Ephemeral Scratch Only';
+        document.getElementById('privacyProofJson').textContent = JSON.stringify(pp, null, 2);
+      } else {
+        document.getElementById('detectedDeviceName').textContent = 'No Worker Connected (Run ./run_agent.sh)';
+      }
+
+      // Check if provider currently has an active running/booked job
+      const activeBookedJob = jobs.find(j =>
+        j.status !== 'completed' && (j.bookings || []).some(b => prov && b.provider_id === prov.id && b.status === 'active')
+      );
+
+      const ruleBadge = document.getElementById('bookingRuleBadge');
+      if (activeBookedJob) {
+        ruleBadge.className = 'badge badge-amber';
+        ruleBadge.textContent = `Busy on Job #${activeBookedJob.id}`;
+      } else {
+        ruleBadge.className = 'badge badge-green';
+        ruleBadge.textContent = 'PC Free — Select 1 Job';
+      }
+
+      const jobsEl = document.getElementById('openJobsContainer');
+      jobsEl.innerHTML = jobs.map(j => {
+        const myBooking = (j.bookings || []).find(b => prov && b.provider_id === prov.id && b.status === 'active');
+        const pct = j.total_tasks > 0 ? Math.round((j.completed_tasks / j.total_tasks) * 100) : 0;
+        const isDone = j.status === 'completed';
+        const lockedByOtherJob = Boolean(activeBookedJob && activeBookedJob.id !== j.id && !isDone);
+
+        // Show calculation details clearly to the provider
+        let calcDesc = '';
+        if (j.task_type === 'matmul_chunk') {
+          if (j.config && j.config.custom_a) {
+            calcDesc = `Custom Matrix A (${j.config.custom_a.length}×${j.config.custom_a[0].length}) × Matrix B`;
+          } else if (j.config && j.config.formula && j.config.formula !== 'random_normal') {
+            calcDesc = `Formula: ${j.config.formula} (${j.config.matrix_size || 160}×${j.config.matrix_size || 160})`;
+          } else {
+            calcDesc = `Block Matrix Multiply (${j.config.matrix_size || 160}×${j.config.matrix_size || 160})`;
+          }
+        } else {
+          calcDesc = j.config && j.config.custom_samples
+            ? `Custom Uploaded Dataset (${j.config.custom_samples.length} rows, ${j.config.num_rounds || 10} epochs)`
+            : `2-Layer MLP Training (${j.config.num_rounds || 12} epochs)`;
+        }
+
+        let actionHtml = '';
+        if (isDone) {
+          actionHtml = `<span class="badge badge-green">COMPLETED (100%)</span>`;
+        } else if (myBooking) {
+          actionHtml = `
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+              <span class="badge badge-amber">EXECUTING ON YOUR PC (${pct}%)</span>
+              <button class="btn btn-outline" style="padding:3px 9px; font-size:0.74rem;" onclick="cancelBooking(${j.id})">
+                Release / Unbook
+              </button>
+            </div>
+          `;
+        } else if (lockedByOtherJob) {
+          actionHtml = `
+            <button class="btn btn-outline" style="margin-top:6px; padding:5px 10px; font-size:0.76rem; opacity:0.55; cursor:not-allowed;" disabled title="Finish or release Job #${activeBookedJob.id} first">
+              Finish Job #${activeBookedJob.id} First
+            </button>
+          `;
+        } else {
+          actionHtml = `
+            <button class="btn btn-emerald" style="margin-top:6px; padding:6px 12px; font-size:0.8rem;" onclick="acceptAndBookJob(${j.id})">
+              Accept &amp; Execute Job
+            </button>
+          `;
+        }
+
+        return `
+          <div style="padding: 12px; background: var(--bg-card-alt); border: 1px solid ${myBooking ? 'rgba(245,158,11,0.65)' : 'var(--border)'}; border-radius: 8px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 220px;">
+                <div style="font-weight: 700; font-size: 0.95rem;">
+                  Job #${j.id}: ${j.title}
+                </div>
+                <div style="font-size: 0.8rem; color: #93c5fd; margin-top: 2px;">
+                  Calculation: <strong>${calcDesc}</strong> (<code>${j.task_type}</code>)
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                  Company: <strong>${j.company_name}</strong> · Progress: ${j.completed_tasks}/${j.total_tasks} tasks (${pct}%) · Window: <code>${j.window_start}–${j.window_end}</code>
+                </div>
+                <div class="progress-track" style="margin-top: 6px; height: 7px;">
+                  <div class="progress-fill" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-family: var(--mono); font-size: 1.1rem; font-weight: 700; color: #34d399;">
+                  $${j.price_per_hour.toFixed(2)}/hr
+                </div>
+                ${actionHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const logEl = document.getElementById('providerTaskLog');
+      logEl.innerHTML = events.map(ev => {
+        const badgeClass = ev.level === 'SECURITY' ? 'badge-red'
+          : (ev.level === 'BILLING' || ev.level === 'SUCCESS' || ev.level === 'VERIFY' ? 'badge-green'
+          : (ev.level === 'WARN' ? 'badge-amber' : 'badge-blue'));
+        return `<div class="log-line">
+          <span style="color:var(--text-muted);">${ev.timestamp}</span>
+          <span class="badge ${badgeClass}">${ev.level}</span>
+          <span>${ev.message}</span>
+        </div>`;
+      }).join('');
+
+      const myLedger = ledger.filter(l => !prov || l.provider_id === prov.id);
+      document.getElementById('totalTasksEarnedBadge').textContent = `${myLedger.length} Verified Tasks Paid`;
+      const lBody = document.getElementById('providerLedgerBody');
+      if (myLedger.length === 0) {
+        lBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No tasks billed yet. Click "Accept &amp; Execute Job" above!</td></tr>`;
+      } else {
+        lBody.innerHTML = myLedger.map(l => `
+          <tr>
+            <td style="font-family:var(--mono);">#${l.id}</td>
+            <td style="font-family:var(--mono);">Job #${l.job_id}</td>
+            <td style="font-family:var(--mono); color:#93c5fd;">${l.task_id}</td>
+            <td>${l.company_name}</td>
+            <td style="font-family:var(--mono);">${l.compute_seconds.toFixed(3)}s</td>
+            <td style="font-family:var(--mono);">$${l.price_per_hour.toFixed(2)}/hr</td>
+            <td style="font-family:var(--mono); color:#34d399; font-weight:700;">+$${l.amount.toFixed(4)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    (async () => {
+      await ensureProviderAuth();
+      await fetchLiveState();
+      setInterval(fetchLiveState, 1000);
+    })();
+  </script>
+</body>
+</html>

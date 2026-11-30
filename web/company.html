@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Company Portal — GPUShare Marketplace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">Company Portal</span>
+      <span>GPUShare Distributed AI Compute Buyer Console</span>
+    </div>
+    <div class="nav-links">
+      <span class="badge badge-blue" id="companyUserBadge">Authenticating...</span>
+      <span class="badge badge-green" id="companyBalanceBadge">Wallet: $250.00</span>
+      <a class="nav-pill" href="/">Demo Hub</a>
+      <a class="nav-pill active" href="/company">AI Company Portal</a>
+      <a class="nav-pill" href="/provider">PC Provider Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top KPI Row -->
+    <div class="grid-4" style="margin-bottom: 18px;">
+      <div class="stat-box">
+        <div class="stat-label">Connected Workers (Live)</div>
+        <div class="stat-value" id="kpiWorkers">0</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);" id="kpiWorkersSub">Waiting for Laptop B agent</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Compute Delivered</div>
+        <div class="stat-value" id="kpiComputeSec">0.00s</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">Actual verified GPU/CPU seconds</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Cost Spent</div>
+        <div class="stat-value" id="kpiTotalCost" style="color: #60a5fa;">$0.0000</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">Per-second simulated ledger</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Spot-Checks / Cheats Caught</div>
+        <div class="stat-value" id="kpiVerified">0 / 0</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">Anti-cheat verification engine</div>
+      </div>
+    </div>
+
+    <!-- External Company Server Connector & Live Calculation Dump Pipeline -->
+    <div class="card" style="border-color: rgba(59, 130, 246, 0.55); background: linear-gradient(180deg, rgba(59, 130, 246, 0.08), rgba(19, 26, 42, 0.96));">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Company Server Connector — Dump Calculation &rarr; Customer PC &rarr; Return Output</span>
+        </div>
+        <span class="badge badge-green">End-to-End Automated Pipeline</span>
+      </div>
+      <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
+        Connect your Company's internal server to dump calculations directly onto GPUShare. The Coordinator signs and dispatches the tensor blocks to the Customer's PC over WebSocket, verifies the Customer PC's output, and pushes the final computed result back to your Company Server webhook!
+      </p>
+
+      <div class="grid-2">
+        <!-- Option A: Pull from Remote Company Server Endpoint -->
+        <div class="stat-box" style="background: rgba(7, 10, 18, 0.75);">
+          <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; color: #93c5fd;">
+            1. Connect &amp; Pull Calculation Dump from Company Server URL
+          </div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label>Company Server Workload Endpoint URL (GET JSON Dump)</label>
+            <input type="text" id="remoteCompanyServerUrl" value="http://127.0.0.1:8080/api/company-server/mock-workload?kind=matmul" />
+          </div>
+          <div class="grid-2" style="margin-bottom: 8px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Company Webhook Callback URL (POST Output Back)</label>
+              <input type="text" id="remoteCompanyCallbackUrl" value="http://127.0.0.1:8080/api/company-server/mock-receiver" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Preset Company Server Workloads</label>
+              <select id="presetServerSelect" onchange="onPresetServerChange()">
+                <option value="matmul">Quant Server: 4×4 Matrix Multiply Dump</option>
+                <option value="training">ML Cluster: Neural Net Backprop Dump</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn btn-emerald" style="width: 100%;" onclick="connectAndPullFromCompanyServer()">
+            Connect to Company Server, Dump Calculation &amp; Send to Customer PC &rarr;
+          </button>
+        </div>
+
+        <!-- Option B: Direct Push Webhook from Company Server + Live Pipeline Tracker -->
+        <div class="stat-box" style="background: rgba(7, 10, 18, 0.75);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-weight: 700; font-size: 0.9rem; color: #34d399;">
+              2. Live Company Server &harr; Customer PC Pipeline Status
+            </span>
+            <span class="badge badge-blue" id="dumpCountBadge">0 Server Dumps</span>
+          </div>
+          <div id="serverDumpsStatusBox" style="max-height: 155px; overflow-y: auto; font-size: 0.8rem; margin-bottom: 8px;">
+            <div style="color: var(--text-muted); padding: 8px; border: 1px dashed var(--border); border-radius: 6px;">
+              Click <strong>"Connect to Company Server, Dump Calculation &amp; Send to Customer PC"</strong> on the left (or run the <code>curl</code> webhook command below from any company server) to watch the calculation flow to the Customer's PC and return the output live!
+            </div>
+          </div>
+          <details style="font-size: 0.76rem; color: var(--text-muted);">
+            <summary style="cursor: pointer; user-select: none; color: #93c5fd;">
+              Show Direct Push Webhook Command (for Company Servers to POST dumps directly)
+            </summary>
+            <div class="code-block" id="companyWebhookCurl" style="margin-top: 6px; font-size: 0.73rem;"></div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left Column: Post a New Job (with File Upload & Custom Calculation Input) + Connected Worker Nodes -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Post Distributed Compute Job & Upload Calculation / Data</div>
+            <span class="badge badge-purple">Whitelisted Signed Tensor Ops</span>
+          </div>
+          <form id="postJobForm" onsubmit="submitNewJob(event)">
+            <div class="form-group">
+              <label>Job Title</label>
+              <input type="text" id="jobTitle" value="Custom Matrix Multiplication A×B Calculation" required />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>What Calculation Should the Provider PC Execute?</label>
+                <select id="jobTaskType" onchange="onTaskTypeChange()">
+                  <option value="matmul_chunk">Matrix Multiplication (C = A × B Blocks)</option>
+                  <option value="gradient_step">Neural Network Training (2-Layer MLP Backprop)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Price per Compute-Hour ($/hr)</label>
+                <input type="number" step="0.10" min="0.50" id="jobPrice" value="4.20" required />
+              </div>
+            </div>
+
+            <!-- Calculation / File Input Builder Box -->
+            <div style="background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <label style="font-size: 0.84rem; font-weight: 700; color: #93c5fd;" id="calcInputTitle">
+                  Specify Calculation / Upload Matrices (.csv or .json)
+                </label>
+                <select id="calcSourceMode" style="width: auto; padding: 4px 10px; font-size: 0.8rem;" onchange="onCalcSourceModeChange()">
+                  <option value="custom_paste">Enter / Upload Custom Numbers or CSV File</option>
+                  <option value="formula_hilbert">Formula Generator: Hilbert Matrix A[i,j]=1/(i+j+1)</option>
+                  <option value="formula_fourier">Formula Generator: Trigonometric Wave cos(2i+j)×sin(i-2j)</option>
+                  <option value="random_benchmark">Large Benchmark Tensor (160×160 Gaussian)</option>
+                </select>
+              </div>
+
+              <!-- Custom Matrix / Dataset Input or File Upload -->
+              <div id="customPayloadBox">
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label style="font-size: 0.77rem;">Upload a <code>.csv</code> or <code>.json</code> Data File (auto-fills calculation below):</label>
+                  <input type="file" id="calcFileInput" accept=".csv,.json,.txt" onchange="handleFileUpload(event)" style="padding: 5px; font-size: 0.8rem;" />
+                </div>
+                <div id="matrixInputsGrid" class="grid-2">
+                  <div class="form-group" style="margin-bottom: 4px;">
+                    <label style="font-size: 0.76rem;" id="boxALabel">Matrix A (CSV rows or JSON 2D array)</label>
+                    <textarea id="customMatrixA" rows="4" style="width:100%; background:#070a12; color:#f1f5f9; border:1px solid var(--border); border-radius:6px; padding:8px; font-family:var(--mono); font-size:0.78rem;">2, 4, 1, 3
+0, 5, 2, 1
+3, 1, 6, 2
+4, 2, 0, 5</textarea>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 4px;" id="boxBContainer">
+                    <label style="font-size: 0.76rem;" id="boxBLabel">Matrix B (CSV rows or JSON 2D array)</label>
+                    <textarea id="customMatrixB" rows="4" style="width:100%; background:#070a12; color:#f1f5f9; border:1px solid var(--border); border-radius:6px; padding:8px; font-family:var(--mono); font-size:0.78rem;">1, 0, 2, 1
+3, 2, 1, 0
+0, 4, 2, 3
+2, 1, 0, 4</textarea>
+                  </div>
+                </div>
+                <div style="font-size: 0.74rem; color: var(--text-muted);" id="customHelpHint">
+                  The Coordinator splits your Matrices A &amp; B into signed numeric tensor blocks, sends them to the Provider PC over WebSocket, and verifies the assembled result C = A × B!
+                </div>
+              </div>
+
+              <!-- Dimension & Split Controls -->
+              <div class="grid-2" id="configFieldsContainer" style="margin-top: 8px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label id="cfgLabel1">Matrix Dimension (N×N)</label>
+                  <input type="number" id="cfgVal1" value="4" min="2" max="512" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label id="cfgLabel2">Parallel Block Grid Split (G×G tasks)</label>
+                  <input type="number" id="cfgVal2" value="2" min="1" max="16" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label>Hours Needed</label>
+                <input type="number" step="0.5" min="0.5" id="jobHours" value="1.0" required />
+              </div>
+              <div class="form-group">
+                <label>Time Window Start (HH:MM)</label>
+                <input type="text" id="jobWinStart" value="00:00" required />
+              </div>
+              <div class="form-group">
+                <label>Time Window End (HH:MM)</label>
+                <input type="text" id="jobWinEnd" value="23:59" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
+              Send Signed Calculation Job to GPUShare Marketplace &rarr;
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Connected Worker Nodes (1 to N Scaling)</div>
+            <span class="badge badge-blue" id="workerCountPill">0 Online</span>
+          </div>
+          <div id="workersListContainer" style="font-size: 0.85rem; color: var(--text-muted);">
+            No worker agents connected yet. Start <code>./run_agent.sh</code> on Laptop B!
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Loss Curve / Computed Output Matrix Preview & Telemetry -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live Calculation Result &amp; Training Curve</div>
+            <select id="selectedJobSelect" style="width: auto; min-width: 250px;" onchange="renderAll()"></select>
+          </div>
+          <div style="background: #070a12; border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+            <svg id="lossChartSvg" viewBox="0 0 580 220" style="width: 100%; height: 220px; display: block;"></svg>
+          </div>
+          <div id="selectedJobSummary" style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);"></div>
+          <!-- Live Computed Output Table (Shows actual C = A x B numbers or Trained Weights!) -->
+          <div id="computedOutputPreview" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live Coordinator &amp; Verification Stream</div>
+            <span class="badge badge-green">Fernet Encrypted WS</span>
+          </div>
+          <div class="log-box" id="companyEventLog"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Posted Jobs Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Posted Jobs, Live Progress, Verification &amp; Result Download</div>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Tip: Click "Reset &amp; Re-Run" to benchmark 1 Worker vs N Workers speedup!</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title &amp; Calculation</th>
+              <th>Window &amp; Rate</th>
+              <th>Booked Provider</th>
+              <th>Status</th>
+              <th>Progress (Tasks)</th>
+              <th>Verified / Cheats</th>
+              <th>Compute / Cost</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let jwtToken = localStorage.getItem('gpushare_company_jwt') || '';
+    let latestState = null;
+
+    async function ensureCompanyAuth() {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'neurocorp', password: 'password123' })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          jwtToken = data.token;
+          localStorage.setItem('gpushare_company_jwt', jwtToken);
+          document.getElementById('companyUserBadge').textContent = `Company: ${data.user.username} (JWT Active)`;
+        }
+      } catch (e) {}
+    }
+
+    function parseMatrixText(txt) {
+      const cleaned = txt.trim();
+      if (!cleaned) return null;
+      if (cleaned.startsWith('[')) {
+        return JSON.parse(cleaned);
+      }
+      return cleaned.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line =>
+        line.split(/[,\s;]+/).filter(Boolean).map(Number)
+      );
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result.trim();
+        const taskType = document.getElementById('jobTaskType').value;
+        try {
+          if (content.startsWith('{')) {
+            const obj = JSON.parse(content);
+            if (obj.A && obj.B) {
+              document.getElementById('customMatrixA').value = JSON.stringify(obj.A);
+              document.getElementById('customMatrixB').value = JSON.stringify(obj.B);
+              return;
+            }
+          }
+        } catch (err) {}
+        document.getElementById('customMatrixA').value = content;
+        if (taskType === 'matmul_chunk') {
+          const mat = parseMatrixText(content);
+          if (mat && mat.length > 0) {
+            document.getElementById('cfgVal1').value = String(mat.length);
+          }
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function onTaskTypeChange() {
+      const t = document.getElementById('jobTaskType').value;
+      const modeSel = document.getElementById('calcSourceMode');
+      if (t === 'gradient_step') {
+        document.getElementById('jobTitle').value = 'Data-Parallel 2-Layer MLP Training on Custom Dataset';
+        document.getElementById('calcInputTitle').textContent = 'Specify Training Dataset / Upload CSV (features + class label 0..3)';
+        modeSel.innerHTML = `
+          <option value="custom_paste">Upload / Paste Custom Training Rows (.csv / .json)</option>
+          <option value="random_benchmark">Synthetic 4-Class Non-Linear 32D Dataset (1,024 rows)</option>
+        `;
+        document.getElementById('boxALabel').textContent = 'Training Dataset Rows (CSV: feature_1, feature_2, ..., label_0_to_3)';
+        document.getElementById('customMatrixA').value =
+`1.4, -0.5, 1.2, -0.4, 0
+-0.5, 1.6, -0.4, 1.5, 1
+-0.4, -0.5, 1.5, -0.6, 2
+-0.6, -0.4, -0.5, 1.7, 3
+1.5, -0.3, 1.1, -0.5, 0
+-0.3, 1.4, -0.5, 1.3, 1
+-0.5, -0.6, 1.6, -0.4, 2
+-0.4, -0.5, -0.3, 1.6, 3`;
+        document.getElementById('boxBContainer').style.display = 'none';
+        document.getElementById('matrixInputsGrid').className = '';
+        document.getElementById('customHelpHint').textContent =
+          'The Coordinator converts your rows into mini-batch tensors, sends weights + batches to the Provider PC to compute PyTorch backpropagation gradients, and updates the neural network live.';
+        document.getElementById('cfgLabel1').textContent = 'Training Rounds (Epochs)';
+        document.getElementById('cfgVal1').value = '10';
+        document.getElementById('cfgLabel2').textContent = 'Parallel Mini-Batches / Round';
+        document.getElementById('cfgVal2').value = '2';
+      } else {
+        document.getElementById('jobTitle').value = 'Custom Matrix Multiplication A×B Calculation';
+        document.getElementById('calcInputTitle').textContent = 'Specify Calculation / Upload Matrices (.csv or .json)';
+        modeSel.innerHTML = `
+          <option value="custom_paste">Enter / Upload Custom Numbers or CSV File</option>
+          <option value="formula_hilbert">Formula Generator: Hilbert Matrix A[i,j]=1/(i+j+1)</option>
+          <option value="formula_fourier">Formula Generator: Trigonometric Wave cos(2i+j)×sin(i-2j)</option>
+          <option value="random_benchmark">Large Benchmark Tensor (160×160 Gaussian)</option>
+        `;
+        document.getElementById('boxALabel').textContent = 'Matrix A (CSV rows or JSON 2D array)';
+        document.getElementById('customMatrixA').value = `2, 4, 1, 3\n0, 5, 2, 1\n3, 1, 6, 2\n4, 2, 0, 5`;
+        document.getElementById('boxBContainer').style.display = 'block';
+        document.getElementById('matrixInputsGrid').className = 'grid-2';
+        document.getElementById('customHelpHint').textContent =
+          'The Coordinator splits your Matrices A & B into signed numeric tensor blocks, sends them to the Provider PC over WebSocket, and verifies the assembled result C = A × B!';
+        document.getElementById('cfgLabel1').textContent = 'Matrix Dimension (N×N)';
+        document.getElementById('cfgVal1').value = '4';
+        document.getElementById('cfgLabel2').textContent = 'Parallel Block Grid Split (G×G tasks)';
+        document.getElementById('cfgVal2').value = '2';
+      }
+      onCalcSourceModeChange();
+    }
+
+    function onCalcSourceModeChange() {
+      const mode = document.getElementById('calcSourceMode').value;
+      const customBox = document.getElementById('customPayloadBox');
+      const taskType = document.getElementById('jobTaskType').value;
+      if (mode === 'custom_paste') {
+        customBox.style.display = 'block';
+        if (taskType === 'matmul_chunk') {
+          document.getElementById('cfgVal1').value = '4';
+          document.getElementById('cfgVal2').value = '2';
+        }
+      } else {
+        customBox.style.display = 'none';
+        if (taskType === 'matmul_chunk') {
+          document.getElementById('cfgVal1').value = '160';
+          document.getElementById('cfgVal2').value = '4';
+        }
+      }
+    }
+
+    async function submitNewJob(e) {
+      e.preventDefault();
+      const task_type = document.getElementById('jobTaskType').value;
+      const mode = document.getElementById('calcSourceMode').value;
+      const v1 = parseInt(document.getElementById('cfgVal1').value || '12', 10);
+      const v2 = parseInt(document.getElementById('cfgVal2').value || '2', 10);
+
+      let config = {};
+      if (task_type === 'gradient_step') {
+        config = { num_rounds: v1, tasks_per_round: v2, batch_size: 64, lr: 0.28, repeats: 130 };
+        if (mode === 'custom_paste') {
+          try {
+            const rows = parseMatrixText(document.getElementById('customMatrixA').value);
+            if (rows && rows.length >= 4) {
+              config.custom_samples = rows;
+            }
+          } catch (err) {
+            alert('Could not parse custom CSV rows: ' + err.message);
+            return;
+          }
+        }
+      } else {
+        config = { matrix_size: v1, grid_size: v2, repeats: 450 };
+        if (mode === 'custom_paste') {
+          try {
+            const matA = parseMatrixText(document.getElementById('customMatrixA').value);
+            const matB = parseMatrixText(document.getElementById('customMatrixB').value);
+            if (!matA || !matB) throw new Error('Please enter valid numbers for Matrix A and Matrix B');
+            config.custom_a = matA;
+            config.custom_b = matB;
+            config.matrix_size = matA.length;
+            config.grid_size = Math.min(v2, matA.length);
+          } catch (err) {
+            alert('Invalid matrix format: ' + err.message);
+            return;
+          }
+        } else if (mode === 'formula_hilbert') {
+          config.formula = 'hilbert';
+        } else if (mode === 'formula_fourier') {
+          config.formula = 'fourier_cosine';
+        } else {
+          config.formula = 'random_normal';
+        }
+      }
+
+      const payload = {
+        title: document.getElementById('jobTitle').value,
+        task_type,
+        price_per_hour: parseFloat(document.getElementById('jobPrice').value),
+        hours_needed: parseFloat(document.getElementById('jobHours').value),
+        window_start: document.getElementById('jobWinStart').value,
+        window_end: document.getElementById('jobWinEnd').value,
+        config
+      };
+
+      const res = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${jwtToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const created = await res.json();
+        await fetchLiveState();
+        document.getElementById('selectedJobSelect').value = String(created.job.id);
+        renderAll();
+      } else {
+        const err = await res.json();
+        alert('Error creating job: ' + (err.detail || JSON.stringify(err)));
+      }
+    }
+
+    async function resetJob(jobId) {
+      await fetch(`/api/jobs/${jobId}/reset`, { method: 'POST' });
+      await fetchLiveState();
+    }
+
+    function onPresetServerChange() {
+      const kind = document.getElementById('presetServerSelect').value;
+      const port = (latestState && latestState.port) ? latestState.port : 8080;
+      document.getElementById('remoteCompanyServerUrl').value =
+        `http://127.0.0.1:${port}/api/company-server/mock-workload?kind=${kind}`;
+    }
+
+    async function connectAndPullFromCompanyServer() {
+      const server_url = document.getElementById('remoteCompanyServerUrl').value.trim();
+      const callback_url = document.getElementById('remoteCompanyCallbackUrl').value.trim();
+      const res = await fetch('/api/company-server/connect-and-pull', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${jwtToken}`
+        },
+        body: JSON.stringify({
+          server_url,
+          callback_url,
+          price_per_hour: 4.80,
+          auto_dispatch_to_provider: true
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        await fetchLiveState();
+        if (data.dump && data.dump.job_id) {
+          document.getElementById('selectedJobSelect').value = String(data.dump.job_id);
+          renderAll();
+        }
+      } else {
+        const err = await res.json();
+        alert('Company Server Connection Error: ' + (err.detail || JSON.stringify(err)));
+      }
+    }
+
+    async function fetchLiveState() {
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) return;
+        latestState = await res.json();
+        renderAll();
+      } catch (e) {}
+    }
+
+    function renderAll() {
+      if (!latestState) return;
+      const { users, jobs, workers, events, company_server_dumps, company_api_key, lan_ip, port } = latestState;
+
+      // Update curl webhook snippet with live LAN IP & port
+      const srvPort = port || 8080;
+      const curlEl = document.getElementById('companyWebhookCurl');
+      if (curlEl) {
+        curlEl.textContent = `curl -X POST http://${lan_ip}:${srvPort}/api/company-server/ingest \\
+  -H "Content-Type: application/json" \\
+  -H "X-API-Key: ${company_api_key || 'gpushare-company-live-key-2026'}" \\
+  -d '{"title":"Company Server Matrix Dump","task_type":"matmul_chunk","matrix_a":[[2,4],[1,3]],"matrix_b":[[1,0],[3,2]]}'`;
+      }
+
+      // Render Company Server Dumps Pipeline Status
+      const dumps = company_server_dumps || [];
+      document.getElementById('dumpCountBadge').textContent = `${dumps.length} Server Dump${dumps.length === 1 ? '' : 's'}`;
+      const dumpsBox = document.getElementById('serverDumpsStatusBox');
+      if (dumps.length > 0) {
+        dumpsBox.innerHTML = dumps.map(d => {
+          const isReturned = d.status === 'output_returned_to_company_server';
+          const badgeCls = isReturned ? 'badge-green' : 'badge-amber';
+          const badgeTxt = isReturned ? '✓ OUTPUT RETURNED TO COMPANY SERVER' : '⟳ EXECUTING ON CUSTOMER PC...';
+          let outPreview = '';
+          if (isReturned && d.output_summary) {
+            if (d.output_summary.c_top_left_4x4) {
+              outPreview = `<div style="margin-top:4px; font-family:var(--mono); font-size:0.74rem; color:#34d399;">
+                Customer PC (${d.computed_by_pc}) Returned Output C = ${JSON.stringify(d.output_summary.c_top_left_4x4)}
+                ${d.webhook_delivered ? `<span class="badge badge-blue" style="margin-left:4px;">Webhook Delivered @ ${d.webhook_received_at}</span>` : ''}
+              </div>`;
+            } else if (d.output_summary.final_accuracy_pct !== undefined) {
+              outPreview = `<div style="margin-top:4px; font-family:var(--mono); font-size:0.74rem; color:#34d399;">
+                Customer PC (${d.computed_by_pc}) Returned Trained Weights (Accuracy: ${d.output_summary.final_accuracy_pct}%, Loss: ${d.output_summary.final_loss})
+                ${d.webhook_delivered ? `<span class="badge badge-blue" style="margin-left:4px;">Webhook Delivered @ ${d.webhook_received_at}</span>` : ''}
+              </div>`;
+            }
+          }
+          return `
+            <div style="padding: 8px 10px; background: var(--bg-card-alt); border: 1px solid ${isReturned ? 'rgba(16,185,129,0.5)' : 'var(--border)'}; border-radius: 6px; margin-bottom: 6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <strong>Job #${d.job_id}: ${d.title}</strong>
+                <span class="badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                Dumped from: <code>${d.source_server}</code> &rarr; Customer PC: <strong>${d.routed_to_provider}</strong>
+              </div>
+              ${outPreview}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const comp = users.find(u => u.role === 'company');
+      if (comp) {
+        document.getElementById('companyBalanceBadge').textContent = `Wallet: $${comp.balance.toFixed(4)}`;
+      }
+
+      document.getElementById('kpiWorkers').textContent = workers.length;
+      const activeCount = workers.filter(w => !w.paused).length;
+      document.getElementById('kpiWorkersSub').textContent =
+        workers.length === 0 ? 'Run ./run_agent.sh on Laptop B' : `${activeCount} active, ${workers.length - activeCount} paused`;
+      document.getElementById('workerCountPill').textContent = `${workers.length} Online`;
+
+      let totalSec = 0, totalCost = 0, totalVer = 0, totalCheat = 0;
+      jobs.forEach(j => {
+        totalSec += j.total_compute_sec || 0;
+        totalCost += j.total_cost || 0;
+        totalVer += j.verified_count || 0;
+        totalCheat += j.cheating_detected || 0;
+      });
+      document.getElementById('kpiComputeSec').textContent = `${totalSec.toFixed(2)}s`;
+      document.getElementById('kpiTotalCost').textContent = `$${totalCost.toFixed(4)}`;
+      document.getElementById('kpiVerified').innerHTML =
+        `<span style="color:#34d399;">${totalVer}</span> / <span style="color:${totalCheat > 0 ? '#f87171' : '#94a3b8'};">${totalCheat}</span>`;
+
+      const wContainer = document.getElementById('workersListContainer');
+      if (workers.length === 0) {
+        const port = latestState.port || 8080;
+        wContainer.innerHTML = `<div style="padding: 10px; border: 1px dashed var(--border); border-radius: 6px;">
+          No worker agents connected yet. Start an outbound worker on Laptop B:<br/>
+          <code style="color:#93c5fd;">./run_agent.sh http://${latestState.lan_ip}:${port} 2</code>
+        </div>`;
+      } else {
+        wContainer.innerHTML = workers.map(w => `
+          <div style="padding: 10px 12px; background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="font-weight: 700; color: var(--text-main);">
+                ${w.worker_id} <span class="badge ${w.paused ? 'badge-red' : (w.busy ? 'badge-amber' : 'badge-green')}">${w.paused ? 'PAUSED (KILL SWITCH)' : (w.busy ? 'EXECUTING ' + w.current_task_id : 'IDLE / READY')}</span>
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                Provider: <strong>${w.provider_username}</strong> · Device: ${w.specs.gpu_name} · RAM: ${w.specs.ram_gb} GB
+              </div>
+            </div>
+            <div style="font-family: var(--mono); font-size: 0.78rem; text-align: right;">
+              <div>Util: <strong>${w.telemetry.gpu_util_pct}%</strong> | Temp: <strong>${w.telemetry.gpu_temp_c}°C</strong></div>
+              <div>RAM: ${w.telemetry.ram_used_gb}/${w.telemetry.ram_total_gb} GB (${w.telemetry.ram_pct}%)</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const sel = document.getElementById('selectedJobSelect');
+      const prevVal = sel.value;
+      sel.innerHTML = jobs.map(j => `<option value="${j.id}">Job #${j.id}: ${j.title} (${j.status.toUpperCase()})</option>`).join('');
+      if (prevVal && jobs.some(j => String(j.id) === prevVal)) {
+        sel.value = prevVal;
+      } else if (jobs.length > 0) {
+        const runningJob = jobs.find(j => j.status === 'running') || jobs[0];
+        sel.value = String(runningJob.id);
+      }
+
+      const activeJob = jobs.find(j => String(j.id) === sel.value) || jobs[0];
+      renderChartAndSummary(activeJob);
+
+      const tbody = document.getElementById('jobsTableBody');
+      tbody.innerHTML = jobs.map(j => {
+        const pct = j.total_tasks > 0 ? Math.round((j.completed_tasks / j.total_tasks) * 100) : 0;
+        const statusBadge = j.status === 'completed' ? 'badge-green'
+          : (j.status === 'running' ? 'badge-amber' : (j.status === 'booked' ? 'badge-blue' : 'badge-purple'));
+        const bookingsTxt = (j.bookings && j.bookings.length > 0)
+          ? j.bookings.map(b => `${b.provider_name} (${b.slot_start}–${b.slot_end})`).join(', ')
+          : '<span style="color:var(--text-muted)">Unbooked (Open)</span>';
+
+        return `
+          <tr>
+            <td style="font-family:var(--mono); font-weight:700;">#${j.id}</td>
+            <td>
+              <div style="font-weight:600;">${j.title}</div>
+              <span class="badge badge-blue" style="margin-top:4px;">${j.task_type}</span>
+            </td>
+            <td style="font-family:var(--mono); font-size:0.8rem;">
+              $${j.price_per_hour.toFixed(2)}/hr<br/>
+              <span style="color:var(--text-muted);">Win: ${j.window_start}–${j.window_end}</span>
+            </td>
+            <td style="font-size:0.82rem;">${bookingsTxt}</td>
+            <td><span class="badge ${statusBadge}">${j.status.toUpperCase()}</span></td>
+            <td style="min-width:160px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px; font-family:var(--mono);">
+                <span>${j.completed_tasks}/${j.total_tasks} tasks</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%;"></div>
+              </div>
+            </td>
+            <td style="font-family:var(--mono); font-size:0.82rem;">
+              <span class="badge badge-green">${j.verified_count} OK</span>
+              ${j.cheating_detected > 0 ? `<span class="badge badge-red">${j.cheating_detected} Caught!</span>` : ''}
+            </td>
+            <td style="font-family:var(--mono); font-size:0.82rem;">
+              ${j.total_compute_sec.toFixed(2)}s<br/>
+              <span style="color:#60a5fa;">$${j.total_cost.toFixed(4)}</span>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <a class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem;" href="/api/jobs/${j.id}/download" target="_blank">
+                  Download Result
+                </a>
+                <button class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem;" onclick="resetJob(${j.id})">
+                  Reset &amp; Re-Run
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const logEl = document.getElementById('companyEventLog');
+      logEl.innerHTML = events.map(ev => {
+        const badgeClass = ev.level === 'SECURITY' ? 'badge-red'
+          : (ev.level === 'VERIFY' || ev.level === 'SUCCESS' ? 'badge-green'
+          : (ev.level === 'TRAIN' || ev.level === 'BILLING' ? 'badge-blue' : 'badge-amber'));
+        return `<div class="log-line">
+          <span style="color:var(--text-muted);">${ev.timestamp}</span>
+          <span class="badge ${badgeClass}">${ev.level}</span>
+          <span>${ev.message}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function formatMatrixHtml(mat) {
+      if (!mat || !mat.length) return '';
+      return `<table style="width:auto; background:#070a12; border:1px solid var(--border); border-radius:6px; font-family:var(--mono); font-size:0.78rem;">` +
+        mat.map(row => `<tr>` + row.map(v => `<td style="padding:4px 8px; border:1px solid #1e293b; text-align:right; color:#34d399;">${Number(v).toFixed(2)}</td>`).join('') + `</tr>`).join('') +
+        `</table>`;
+    }
+
+    function renderChartAndSummary(job) {
+      const svg = document.getElementById('lossChartSvg');
+      const sumEl = document.getElementById('selectedJobSummary');
+      const previewEl = document.getElementById('computedOutputPreview');
+      if (!job) {
+        svg.innerHTML = '';
+        sumEl.textContent = '';
+        previewEl.innerHTML = '';
+        return;
+      }
+
+      if (job.task_type === 'gradient_step') {
+        const metrics = job.metrics || [];
+        if (metrics.length === 0) {
+          svg.innerHTML = `
+            <text x="290" y="105" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">
+              Waiting for Provider PC to accept Job #${job.id} and execute Round 1...
+            </text>
+            <text x="290" y="130" text-anchor="middle" fill="#60a5fa" font-size="12" font-family="monospace">
+              (Go to PC Provider Portal & click "Accept & Book Time Slot" on Job #${job.id})
+            </text>
+          `;
+        } else {
+          const padL = 48, padR = 45, padT = 22, padB = 34;
+          const W = 580 - padL - padR;
+          const H = 220 - padT - padB;
+          const maxRound = Math.max(job.config.num_rounds || 12, metrics.length);
+          const losses = metrics.map(m => m.loss);
+          const maxLoss = Math.max(1.5, ...losses);
+          const minLoss = 0.0;
+
+          const ptsLoss = metrics.map(m => {
+            const x = padL + ((m.round - 1) / Math.max(1, maxRound - 1)) * W;
+            const y = padT + (1 - (m.loss - minLoss) / (maxLoss - minLoss)) * H;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(' ');
+
+          const ptsAcc = metrics.map(m => {
+            const x = padL + ((m.round - 1) / Math.max(1, maxRound - 1)) * W;
+            const y = padT + (1 - (m.accuracy / 100.0)) * H;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(' ');
+
+          const circles = metrics.map(m => {
+            const x = padL + ((m.round - 1) / Math.max(1, maxRound - 1)) * W;
+            const yL = padT + (1 - (m.loss - minLoss) / (maxLoss - minLoss)) * H;
+            const yA = padT + (1 - (m.accuracy / 100.0)) * H;
+            return `<circle cx="${x}" cy="${yL}" r="4" fill="#ef4444" /><circle cx="${x}" cy="${yA}" r="4" fill="#10b981" />`;
+          }).join('');
+
+          const latest = metrics[metrics.length - 1];
+          svg.innerHTML = `
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + H}" stroke="#26324d" />
+            <line x1="${padL}" y1="${padT + H}" x2="${padL + W}" y2="${padT + H}" stroke="#26324d" />
+            <text x="${padL - 8}" y="${padT + 10}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="monospace">${maxLoss.toFixed(1)}</text>
+            <text x="${padL - 8}" y="${padT + H}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="monospace">0.0</text>
+            <text x="${padL + W + 6}" y="${padT + 10}" fill="#10b981" font-size="11" font-family="monospace">100%</text>
+            <text x="${padL + W + 6}" y="${padT + H}" fill="#10b981" font-size="11" font-family="monospace">0%</text>
+            <text x="${padL + W / 2}" y="212" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="sans-serif">
+              Synchronous Data-Parallel SGD Round (${latest.round} / ${maxRound}) — Loss: ${latest.loss.toFixed(4)} | Accuracy: ${latest.accuracy}%
+            </text>
+            <polyline fill="none" stroke="#ef4444" stroke-width="2.5" points="${ptsLoss}" />
+            <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,3" points="${ptsAcc}" />
+            ${circles}
+          `;
+        }
+        sumEl.innerHTML = `
+          <span class="badge badge-red">Solid Red = Cross-Entropy Loss</span>
+          <span class="badge badge-green" style="margin-left:8px;">Dashed Green = Validation Accuracy %</span>
+          ${job.result ? `<span class="badge badge-blue" style="margin-left:8px;">Source: ${job.result.dataset_source || 'Dataset'}</span>` : ''}
+        `;
+        if (job.result && job.result.trained_weights) {
+          previewEl.innerHTML = `
+            <div style="background:var(--bg-card-alt); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.8rem;">
+              <div style="font-weight:700; color:#34d399; margin-bottom:4px;">✓ Trained Neural Network Output Ready (Final Accuracy: ${job.result.final_accuracy_pct}% | Final Loss: ${job.result.final_loss})</div>
+              <div style="color:var(--text-muted); font-family:var(--mono); font-size:0.75rem;">
+                Output Layer Biases (fc2.bias): [${job.result.trained_weights['fc2.bias'].map(v => Number(v).toFixed(4)).join(', ')}]
+              </div>
+            </div>
+          `;
+        } else {
+          previewEl.innerHTML = '';
+        }
+      } else {
+        const total = job.total_tasks || 4;
+        const done = job.completed_tasks || 0;
+        const grid = Math.round(Math.sqrt(total)) || 2;
+        const cellW = Math.min(115, Math.floor(420 / grid));
+        const cellH = Math.min(42, Math.floor(155 / grid));
+        const startX = Math.floor((580 - (grid * (cellW + 8))) / 2);
+        const startY = Math.floor((210 - (grid * (cellH + 8))) / 2);
+        let rects = '';
+        for (let r = 0; r < grid; r++) {
+          for (let c = 0; c < grid; c++) {
+            const idx = r * grid + c;
+            const isDone = idx < done;
+            const x = startX + c * (cellW + 8);
+            const y = startY + r * (cellH + 8);
+            rects += `
+              <rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="5"
+                fill="${isDone ? 'rgba(16,185,129,0.28)' : '#131a2a'}"
+                stroke="${isDone ? '#10b981' : '#26324d'}" stroke-width="1.5" />
+              <text x="${x + cellW/2}" y="${y + cellH/2 + 4}" text-anchor="middle" fill="${isDone ? '#34d399' : '#94a3b8'}" font-size="11" font-family="monospace">
+                Block [${r},${c}] ${isDone ? '✓' : '…'}
+              </text>
+            `;
+          }
+        }
+        svg.innerHTML = rects;
+        if (job.result) {
+          sumEl.innerHTML = `
+            <span class="badge badge-green">Verified vs Local PyTorch: ${job.result.full_matrix_verified ? 'PASSED' : 'FAILED'} (Max Diff: ${job.result.full_matrix_max_error_vs_local})</span>
+            <span class="badge badge-blue" style="margin-left:8px;">${job.result.input_source || ''} | Wall Time: ${job.result.wall_time_seconds}s</span>
+          `;
+          previewEl.innerHTML = `
+            <div style="background:var(--bg-card-alt); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.8rem;">
+              <div style="font-weight:700; color:#34d399; margin-bottom:6px;">
+                ✓ Computed Output Matrix C = A × B (Top-Left 4×4 Preview — Returned by Provider PC):
+              </div>
+              ${formatMatrixHtml(job.result.c_top_left_4x4)}
+            </div>
+          `;
+        } else {
+          sumEl.innerHTML = `Distributed Block Matrix Multiplication (${done}/${total} blocks computed by Provider PC)`;
+          previewEl.innerHTML = '';
+        }
+      }
+    }
+
+    (async () => {
+      await ensureCompanyAuth();
+      await fetchLiveState();
+      setInterval(fetchLiveState, 1000);
+    })();
+  </script>
+</body>
+</html>

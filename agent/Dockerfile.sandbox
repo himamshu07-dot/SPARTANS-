@@ -1,0 +1,17 @@
+# GPUShare Isolated Worker Sandbox Container
+# Enforced at runtime by agent/worker.py with:
+#   docker run --rm -i --read-only --network none --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+#              --cpus 2.0 --memory 2g --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges \
+#              gpushare-worker-sandbox:latest python3 -u /app/executor.py
+FROM python:3.12-slim
+
+RUN useradd -m -u 10001 sandboxuser && \
+    pip install --no-cache-dir numpy && \
+    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
+WORKDIR /app
+COPY executor.py /app/executor.py
+RUN chmod 0444 /app/executor.py
+
+USER sandboxuser
+ENTRYPOINT ["python3", "-u", "/app/executor.py"]
