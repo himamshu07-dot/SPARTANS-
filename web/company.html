@@ -192,10 +192,9 @@
 
             <div class="grid-3">
               <div class="form-group">
-                <label>Hardware Requirement</label>
-                <select id="jobHardwareReq">
-                  <option value="any">GPU or Safe Eco-CPU (1-Thread Cool Mode)</option>
-                  <option value="gpu_only">Dedicated GPU Only (Reject CPU-only PCs)</option>
+                <label>Hardware Requirement (Enforced)</label>
+                <select id="jobHardwareReq" disabled>
+                  <option value="gpu_only" selected>Dedicated GPU Required (CPU-only laptops blocked)</option>
                 </select>
               </div>
               <div class="form-group">
@@ -617,13 +616,16 @@
         </div>`;
       } else {
         wContainer.innerHTML = workers.map(w => `
-          <div style="padding: 10px 12px; background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div style="padding: 10px 12px; background: var(--bg-card-alt); border: 1px solid ${w.specs.has_gpu ? 'var(--border)' : 'rgba(239,68,68,0.5)'}; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <div>
               <div style="font-weight: 700; color: var(--text-main);">
-                ${w.worker_id} <span class="badge ${w.paused ? 'badge-red' : (w.busy ? 'badge-amber' : 'badge-green')}">${w.paused ? 'PAUSED (KILL SWITCH)' : (w.busy ? 'EXECUTING ' + w.current_task_id : 'IDLE / READY')}</span>
+                ${w.worker_id}
+                <span class="badge ${!w.specs.has_gpu ? 'badge-red' : (w.paused ? 'badge-red' : (w.busy ? 'badge-amber' : 'badge-green'))}">
+                  ${!w.specs.has_gpu ? 'BLOCKED (NO DEDICATED GPU)' : (w.paused ? 'PAUSED (KILL SWITCH)' : (w.busy ? 'EXECUTING ' + w.current_task_id : 'GPU VERIFIED & READY'))}
+                </span>
               </div>
               <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
-                Provider: <strong>${w.provider_username}</strong> · Device: ${w.specs.gpu_name} · RAM: ${w.specs.ram_gb} GB
+                Provider: <strong>${w.provider_username}</strong> · GPU: <strong>${w.specs.gpu_name}</strong> (${w.specs.vram_gb || 0} GB VRAM) · RAM: ${w.specs.ram_gb} GB
               </div>
             </div>
             <div style="font-family: var(--mono); font-size: 0.78rem; text-align: right;">

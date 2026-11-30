@@ -131,6 +131,7 @@ class ConnectedWorker:
         self.paused: bool = False
         self.cheat_mode: bool = False  # For live demo of anti-cheat verification!
         self.specs: Dict[str, Any] = {
+            "has_gpu": False,
             "gpu_name": "Detecting...",
             "device": "cpu",
             "vram_gb": 0.0,
@@ -408,10 +409,13 @@ async def dispatch_tick():
             if task_obj["status"] != "pending":
                 continue
 
-            # Find an eligible idle worker whose provider booked this job and is inside their booked time slot
+            # Find an eligible idle worker whose provider booked this job, is inside their booked time slot, AND has a dedicated GPU!
             chosen_worker: Optional[ConnectedWorker] = None
             for w in idle_workers:
                 if w.busy or w.paused:
+                    continue
+                # STRICT GPU ENFORCEMENT: Never dispatch tasks to a laptop without a dedicated GPU!
+                if not w.specs.get("has_gpu"):
                     continue
                 pid = w.provider_id
                 if pid not in job_bookings:
@@ -424,10 +428,6 @@ async def dispatch_tick():
                 if not is_within_time_window(booking["slot_start"], booking["slot_end"], now_hhmm):
                     continue
                 if profile and not is_within_time_window(profile["avail_start"], profile["avail_end"], now_hhmm):
-                    continue
-                # If job explicitly requires a dedicated GPU, do not dispatch to CPU-only workers
-                job_cfg = json.loads(job.get("config_json") or "{}")
-                if job_cfg.get("require_gpu") and w.specs.get("device") == "cpu":
                     continue
                 chosen_worker = w
                 break
@@ -1080,6 +1080,20 @@ def book_job(
     provider_id = current_user["user_id"]
     now = time.time()
 
+    # Enforce that the provider has at least one connected worker with a dedicated GPU before allowing booking!
+    provider_workers = [w for w in connected_workers.values() if w.provider_id == provider_id]
+    if not provider_workers:
+        raise HTTPException(
+            status_code=400,
+            detail="Connect your Worker Agent first so GPUShare can verify your dedicated GPU hardware before booking a job.",
+        )
+    gpu_workers = [w for w in provider_workers if w.specs.get("has_gpu")]
+    if not gpu_workers:
+        raise HTTPException(
+            status_code=400,
+            detail="HARDWARE REJECTED: Your laptop does NOT have a dedicated GPU! GPUShare strictly requires a dedicated GPU to accept or run jobs.",
+        )
+
     with get_db() as conn:
         job = row_to_dict(conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())
         if not job:
@@ -1454,9 +1468,12 @@ def _ingest_company_calculation_dump(
         routed_provider_name = None
 
         if auto_dispatch:
-            # Find a provider that does NOT already have another running/booked job
+            # Find a provider that has a connected dedicated GPU worker AND does NOT already have another running/booked job
+            gpu_provider_ids = {w.provider_id for w in connected_workers.values() if w.specs.get("has_gpu") and not w.paused}
             providers = rows_to_list(conn.execute("SELECT id, username FROM users WHERE role = 'provider'").fetchall())
             for p in providers:
+                if p["id"] not in gpu_provider_ids:
+                    continue
                 busy_job = conn.execute(
                     """
                     SELECT b.job_id FROM bookings b

@@ -11,6 +11,8 @@ Security invariants enforced here:
 5. Writes the JSON tensor result to STDOUT and exits immediately.
 """
 import json
+import shutil
+import subprocess
 import sys
 import time
 from typing import Any, Dict
@@ -21,6 +23,23 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 WHITELISTED_TASKS = frozenset({"matmul_chunk", "gradient_step"})
+
+
+def has_dedicated_gpu() -> bool:
+    if torch.cuda.is_available():
+        return True
+    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        return True
+    if shutil.which("nvidia-smi"):
+        try:
+            out = subprocess.check_output(
+                ["nvidia-smi", "-L"], timeout=2.0, stderr=subprocess.DEVNULL
+            ).decode("utf-8").strip()
+            if "GPU " in out:
+                return True
+        except Exception:
+            pass
+    return False
 ALLOWED_PAYLOAD_KEYS = {
     "matmul_chunk": {"row_start", "row_end", "col_start", "col_end", "repeats", "a_block", "b_block"},
     "gradient_step": {"round", "batch_index", "repeats", "weights", "batch_x", "batch_y"},
@@ -162,6 +181,11 @@ def main():
         simulate_cheat = bool(req.get("simulate_cheat", False))
 
         validate_payload_schema(task_type, payload)
+
+        if not has_dedicated_gpu():
+            raise RuntimeError(
+                "HARDWARE REJECTION: No dedicated GPU detected on this laptop! GPUShare strictly requires a dedicated GPU to execute compute tasks."
+            )
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         # Strictly limit CPU threads to 1 so a CPU-only laptop stays cool and responsive

@@ -341,10 +341,17 @@
       }
 
       const myWorkers = workers.filter(w => !prov || w.provider_id === prov.id);
+      const hasGpuWorker = myWorkers.some(w => Boolean(w.specs && w.specs.has_gpu));
       if (myWorkers.length > 0) {
-        const w = myWorkers[0];
-        document.getElementById('detectedDeviceName').textContent =
-          `${w.specs.gpu_name} (${myWorkers.length} Worker${myWorkers.length > 1 ? 's' : ''} Connected)`;
+        const w = myWorkers.find(x => x.specs && x.specs.has_gpu) || myWorkers[0];
+        const devBadge = document.getElementById('detectedDeviceName');
+        if (w.specs.has_gpu) {
+          devBadge.className = 'badge badge-green';
+          devBadge.textContent = `✓ GPU: ${w.specs.gpu_name} (${w.specs.vram_gb} GB VRAM)`;
+        } else {
+          devBadge.className = 'badge badge-red';
+          devBadge.textContent = `✗ NO DEDICATED GPU DETECTED (CPU-ONLY BLOCKED)`;
+        }
 
         const maxUtil = Math.max(...myWorkers.map(x => x.telemetry.gpu_util_pct || 0));
         const maxTemp = Math.max(...myWorkers.map(x => x.telemetry.gpu_temp_c || 42));
@@ -382,12 +389,15 @@
       );
 
       const ruleBadge = document.getElementById('bookingRuleBadge');
-      if (activeBookedJob) {
+      if (myWorkers.length > 0 && !hasGpuWorker) {
+        ruleBadge.className = 'badge badge-red';
+        ruleBadge.textContent = 'Blocked: No Dedicated GPU on This Laptop';
+      } else if (activeBookedJob) {
         ruleBadge.className = 'badge badge-amber';
         ruleBadge.textContent = `Busy on Job #${activeBookedJob.id}`;
       } else {
         ruleBadge.className = 'badge badge-green';
-        ruleBadge.textContent = 'PC Free — Select 1 Job';
+        ruleBadge.textContent = 'GPU Verified — Select 1 Job';
       }
 
       const jobsEl = document.getElementById('openJobsContainer');
@@ -424,6 +434,12 @@
                 Release / Unbook
               </button>
             </div>
+          `;
+        } else if (myWorkers.length > 0 && !hasGpuWorker) {
+          actionHtml = `
+            <button class="btn btn-danger" style="margin-top:6px; padding:5px 10px; font-size:0.75rem; opacity:0.75; cursor:not-allowed;" disabled title="A dedicated GPU is required to accept jobs on GPUShare">
+              ✗ Blocked (No GPU on Laptop)
+            </button>
           `;
         } else if (lockedByOtherJob) {
           actionHtml = `

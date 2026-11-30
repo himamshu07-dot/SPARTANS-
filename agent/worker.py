@@ -81,27 +81,67 @@ def verify_task_signature(task_id: str, task_type: str, payload: Dict[str, Any],
 # ---------------------------------------------------------------------------
 # Hardware Auto-Detection & Live Telemetry
 # ---------------------------------------------------------------------------
+def query_nvidia_gpu_specs() -> Optional[Tuple[str, float]]:
+    """
+    Detects dedicated NVIDIA GPU name and total VRAM (in GB) directly via `nvidia-smi`.
+    Works even if the virtualenv installed a CPU-only PyTorch wheel!
+    """
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.total",
+                "--format=csv,noheader,nounits",
+            ],
+            timeout=2.0,
+            stderr=subprocess.DEVNULL,
+        ).decode("utf-8").strip()
+        if not out:
+            return None
+        first_line = out.splitlines()[0]
+        parts = [p.strip() for p in first_line.split(",")]
+        gpu_name = parts[0]
+        vram_mb = float(parts[1]) if len(parts) > 1 else 0.0
+        return gpu_name, round(vram_mb / 1024.0, 2)
+    except Exception:
+        return None
+
+
 def detect_hardware_specs() -> Dict[str, Any]:
     ram_total_gb = round(psutil.virtual_memory().total / (1024 ** 3), 2)
     cpu_cores = psutil.cpu_count(logical=True) or 4
-    gpu_name = f"PyTorch CPU ({platform.processor() or platform.machine()} · {cpu_cores} Threads)"
+    gpu_name = "NO DEDICATED GPU DETECTED"
     device_type = "cpu"
     vram_gb = 0.0
+    has_gpu = False
 
     if torch.cuda.is_available():
         try:
+            has_gpu = True
             device_type = "cuda"
             gpu_name = torch.cuda.get_device_name(0)
             props = torch.cuda.get_device_properties(0)
             vram_gb = round(props.total_memory / (1024 ** 3), 2)
         except Exception:
             pass
-    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+
+    if not has_gpu:
+        nv_specs = query_nvidia_gpu_specs()
+        if nv_specs is not None:
+            has_gpu = True
+            device_type = "cuda"
+            gpu_name, vram_gb = nv_specs
+
+    if not has_gpu and hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        has_gpu = True
         device_type = "mps"
         gpu_name = "Apple Silicon GPU (Metal MPS)"
         vram_gb = ram_total_gb
 
     return {
+        "has_gpu": has_gpu,
         "gpu_name": gpu_name,
         "device": device_type,
         "vram_gb": vram_gb,
@@ -439,13 +479,21 @@ async def run_worker_instance(
     print("------------------------------------------------------------------")
     print(f" Coordinator URL : {coordinator_http}")
     print(f" Provider User   : {username}")
-    print(f" Compute Device  : {specs['gpu_name']} (RAM: {specs['ram_gb']} GB)")
+    print(f" Compute Device  : {specs['gpu_name']} (VRAM: {specs['vram_gb']} GB | RAM: {specs['ram_gb']} GB)")
+    print(f" Dedicated GPU   : {'YES (ELIGIBLE FOR JOBS)' if specs['has_gpu'] else 'NO GPU DETECTED (JOB EXECUTION BLOCKED!)'}")
     print(f" Sandbox Mode    : {mode_name.upper()}")
     if privacy_proof.get("isolation_warning"):
         print(f" [!] WARNING     : {privacy_proof['isolation_warning']}")
     print(f" Whitelisted Ops : {sorted(list(WHITELISTED_TASKS))}")
     print(f" Host Mounts     : {privacy_proof['container_mounts']} (ZERO host disk access)")
     print("==================================================================")
+
+    if not specs["has_gpu"]:
+        print(
+            f"\n[!] HARDWARE BLOCK [{worker_id}]: This laptop does NOT have a dedicated GPU!\n"
+            f"    GPUShare strictly blocks job execution on CPU-only laptops.\n"
+            f"    Connecting in READ-ONLY status so the Provider Portal can display the 'No GPU Detected' rejection banner."
+        )
 
     while True:
         try:
@@ -508,6 +556,26 @@ async def run_worker_instance(
                             payload = msg.get("payload", {})
                             signature = str(msg.get("signature", ""))
                             simulate_cheat = bool(msg.get("simulate_cheat", False))
+
+                            # Security Gate 0: Dedicated GPU Hardware Requirement
+                            if not specs.get("has_gpu"):
+                                reason = "HARDWARE REJECTION: No dedicated GPU on this laptop. Refusing to run task on CPU."
+                                print(f"[{worker_id}] {reason}")
+                                await ws.send(
+                                    json.dumps(
+                                        {
+                                            "encrypted": encrypt_envelope(
+                                                {
+                                                    "type": "security_rejection",
+                                                    "job_id": job_id,
+                                                    "task_id": task_id,
+                                                    "reason": reason,
+                                                }
+                                            )
+                                        }
+                                    )
+                                )
+                                continue
 
                             # Security Gate 1: Whitelist check
                             if task_type not in WHITELISTED_TASKS:
