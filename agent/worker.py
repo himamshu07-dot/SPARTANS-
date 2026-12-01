@@ -84,7 +84,7 @@ def verify_task_signature(task_id: str, task_type: str, payload: Dict[str, Any],
 def query_nvidia_gpu_specs() -> Optional[Tuple[str, float]]:
     """
     Detects dedicated NVIDIA GPU name and total VRAM (in GB) directly via `nvidia-smi`.
-    Works even if the virtualenv installed a CPU-only PyTorch wheel!
+    Requires a real dedicated GPU with at least 1.0 GB (1024 MB) of VRAM.
     """
     if not shutil.which("nvidia-smi"):
         return None
@@ -95,15 +95,22 @@ def query_nvidia_gpu_specs() -> Optional[Tuple[str, float]]:
                 "--query-gpu=name,memory.total",
                 "--format=csv,noheader,nounits",
             ],
-            timeout=2.0,
+            timeout=8.0,
             stderr=subprocess.DEVNULL,
         ).decode("utf-8").strip()
         if not out:
             return None
+        lower_out = out.lower()
+        if any(err in lower_out for err in ("failed", "error", "no devices", "not found", "couldn't")):
+            return None
         first_line = out.splitlines()[0]
         parts = [p.strip() for p in first_line.split(",")]
+        if len(parts) < 2:
+            return None
         gpu_name = parts[0]
-        vram_mb = float(parts[1]) if len(parts) > 1 else 0.0
+        vram_mb = float(parts[1])
+        if vram_mb < 1024.0:
+            return None
         return gpu_name, round(vram_mb / 1024.0, 2)
     except Exception:
         return None
@@ -119,11 +126,12 @@ def detect_hardware_specs() -> Dict[str, Any]:
 
     if torch.cuda.is_available():
         try:
-            has_gpu = True
-            device_type = "cuda"
-            gpu_name = torch.cuda.get_device_name(0)
             props = torch.cuda.get_device_properties(0)
             vram_gb = round(props.total_memory / (1024 ** 3), 2)
+            if vram_gb >= 1.0:
+                has_gpu = True
+                device_type = "cuda"
+                gpu_name = torch.cuda.get_device_name(0)
         except Exception:
             pass
 
@@ -133,12 +141,6 @@ def detect_hardware_specs() -> Dict[str, Any]:
             has_gpu = True
             device_type = "cuda"
             gpu_name, vram_gb = nv_specs
-
-    if not has_gpu and hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        has_gpu = True
-        device_type = "mps"
-        gpu_name = "Apple Silicon GPU (Metal MPS)"
-        vram_gb = ram_total_gb
 
     return {
         "has_gpu": has_gpu,
@@ -162,7 +164,7 @@ def query_nvidia_smi() -> Optional[Tuple[float, float]]:
                 "--query-gpu=utilization.gpu,temperature.gpu",
                 "--format=csv,noheader,nounits",
             ],
-            timeout=1.5,
+            timeout=4.0,
             stderr=subprocess.DEVNULL,
         ).decode("utf-8").strip()
         first_line = out.splitlines()[0]
@@ -490,10 +492,11 @@ async def run_worker_instance(
 
     if not specs["has_gpu"]:
         print(
-            f"\n[!] HARDWARE BLOCK [{worker_id}]: This laptop does NOT have a dedicated GPU!\n"
-            f"    GPUShare strictly blocks job execution on CPU-only laptops.\n"
-            f"    Connecting in READ-ONLY status so the Provider Portal can display the 'No GPU Detected' rejection banner."
+            f"\n[ERROR] HARDWARE BLOCK [{worker_id}]: NO DEDICATED GPU DETECTED ON THIS LAPTOP!\n"
+            f"        GPUShare strictly requires a dedicated NVIDIA GPU (>= 1 GB VRAM).\n"
+            f"        Refusing to connect or execute jobs on a CPU-only laptop. Exiting immediately.\n"
         )
+        sys.exit(1)
 
     while True:
         try:
@@ -737,9 +740,18 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.gpu_only and not (torch.cuda.is_available() or (hasattr(torch.backends, "mps") and torch.backends.mps.is_available())):
-        print("[GPUShare Agent] --gpu-only specified, and no dedicated GPU was detected on this laptop. Exiting safely.")
-        sys.exit(0)
+    # ALWAYS enforce dedicated GPU requirement on startup — immediately refuse to run on CPU-only laptops
+    startup_specs = detect_hardware_specs()
+    if not startup_specs.get("has_gpu"):
+        print("==================================================================")
+        print(" [ERROR] NO DEDICATED GPU DETECTED ON THIS LAPTOP!")
+        print("------------------------------------------------------------------")
+        print(f" Hostname : {startup_specs.get('hostname')}")
+        print(f" System   : CPU-Only ({startup_specs.get('cpu_cores')} threads, {startup_specs.get('ram_gb')} GB RAM)")
+        print(" Policy   : GPUShare strictly requires a dedicated NVIDIA GPU (>= 1 GB VRAM).")
+        print(" Action   : Refusing to connect or execute jobs. Exiting immediately.")
+        print("==================================================================")
+        sys.exit(1)
 
     try:
         asyncio.run(

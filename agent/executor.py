@@ -27,16 +27,28 @@ WHITELISTED_TASKS = frozenset({"matmul_chunk", "gradient_step"})
 
 def has_dedicated_gpu() -> bool:
     if torch.cuda.is_available():
-        return True
-    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        return True
+        try:
+            props = torch.cuda.get_device_properties(0)
+            if props.total_memory >= 1024 * 1024 * 1024:
+                return True
+        except Exception:
+            pass
     if shutil.which("nvidia-smi"):
         try:
             out = subprocess.check_output(
-                ["nvidia-smi", "-L"], timeout=2.0, stderr=subprocess.DEVNULL
+                [
+                    "nvidia-smi",
+                    "--query-gpu=name,memory.total",
+                    "--format=csv,noheader,nounits",
+                ],
+                timeout=8.0,
+                stderr=subprocess.DEVNULL,
             ).decode("utf-8").strip()
-            if "GPU " in out:
-                return True
+            lower_out = out.lower()
+            if out and not any(err in lower_out for err in ("failed", "error", "no devices", "not found", "couldn't")):
+                parts = [p.strip() for p in out.splitlines()[0].split(",")]
+                if len(parts) >= 2 and float(parts[1]) >= 1024.0:
+                    return True
         except Exception:
             pass
     return False

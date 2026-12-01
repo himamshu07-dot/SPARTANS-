@@ -389,9 +389,11 @@
       );
 
       const ruleBadge = document.getElementById('bookingRuleBadge');
-      if (myWorkers.length > 0 && !hasGpuWorker) {
+      if (!hasGpuWorker) {
         ruleBadge.className = 'badge badge-red';
-        ruleBadge.textContent = 'Blocked: No Dedicated GPU on This Laptop';
+        ruleBadge.textContent = myWorkers.length === 0
+          ? 'No Dedicated GPU Worker Connected'
+          : 'Blocked: No Dedicated GPU on This Laptop';
       } else if (activeBookedJob) {
         ruleBadge.className = 'badge badge-amber';
         ruleBadge.textContent = `Busy on Job #${activeBookedJob.id}`;
@@ -435,10 +437,10 @@
               </button>
             </div>
           `;
-        } else if (myWorkers.length > 0 && !hasGpuWorker) {
+        } else if (!hasGpuWorker) {
           actionHtml = `
-            <button class="btn btn-danger" style="margin-top:6px; padding:5px 10px; font-size:0.75rem; opacity:0.75; cursor:not-allowed;" disabled title="A dedicated GPU is required to accept jobs on GPUShare">
-              ✗ Blocked (No GPU on Laptop)
+            <button class="btn btn-danger" style="margin-top:6px; padding:5px 10px; font-size:0.75rem; opacity:0.75; cursor:not-allowed;" disabled title="A dedicated NVIDIA GPU (>= 1 GB VRAM) is required to accept jobs on GPUShare">
+              ✗ Dedicated GPU Required
             </button>
           `;
         } else if (lockedByOtherJob) {

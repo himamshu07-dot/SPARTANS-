@@ -414,8 +414,12 @@ async def dispatch_tick():
             for w in idle_workers:
                 if w.busy or w.paused:
                     continue
-                # STRICT GPU ENFORCEMENT: Never dispatch tasks to a laptop without a dedicated GPU!
-                if not w.specs.get("has_gpu"):
+                # STRICT GPU ENFORCEMENT: Never dispatch tasks to a laptop without a dedicated GPU (>= 1 GB VRAM)!
+                if not (
+                    w.specs.get("has_gpu")
+                    and w.specs.get("device") == "cuda"
+                    and float(w.specs.get("vram_gb", 0.0)) >= 1.0
+                ):
                     continue
                 pid = w.provider_id
                 if pid not in job_bookings:
@@ -1768,6 +1772,25 @@ async def worker_websocket_endpoint(
                 privacy = msg.get("privacy_proof", {})
                 worker.specs.update(specs)
                 worker.privacy_proof.update(privacy)
+
+                is_dedicated_gpu = (
+                    bool(specs.get("has_gpu"))
+                    and specs.get("device") == "cuda"
+                    and float(specs.get("vram_gb", 0.0)) >= 1.0
+                )
+                if not is_dedicated_gpu:
+                    reason = (
+                        f"HARDWARE REJECTED: Disconnected worker '{worker_id}' "
+                        f"({specs.get('gpu_name', 'CPU-Only')}, VRAM={specs.get('vram_gb', 0)} GB) — "
+                        f"Dedicated GPU (>= 1 GB VRAM) strictly required."
+                    )
+                    add_event_log("SECURITY", reason, provider_id=provider_id)
+                    connected_workers.pop(worker_id, None)
+                    try:
+                        await websocket.close(code=4004, reason="No dedicated GPU detected — CPU-only laptops are blocked")
+                    except Exception:
+                        pass
+                    return
 
                 with get_db() as conn:
                     conn.execute(
