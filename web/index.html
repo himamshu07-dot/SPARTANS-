@@ -4,90 +4,115 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GPUShare — Distributed Compute & Idle GPU Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@400;500;800;900&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">GPUShare v1.0</span>
-      <span>Peer-to-Peer AI Compute Marketplace & Coordinator</span>
+      <span>GPUShare</span>
+      <span class="brand-sub">Peer-to-Peer Compute</span>
     </div>
-    <div class="nav-links">
+    <nav class="nav-links" aria-label="Primary Navigation">
       <a class="nav-pill active" href="/">Demo Hub</a>
       <a class="nav-pill" href="/company">AI Company Portal (Laptop A)</a>
       <a class="nav-pill" href="/provider">PC Provider Portal (Laptop B)</a>
-    </div>
+    </nav>
   </header>
 
   <main class="container">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">
+    <!-- Monumental Editorial Hero -->
+    <section class="hero-editorial">
+      <div>
+        <div class="hero-eyebrow">
+          <span class="live-dot" aria-hidden="true"></span>
           <span>Two-Laptop Live Wi-Fi / Hotspot Demo Control Center</span>
         </div>
-        <span class="badge badge-green" id="serverClockBadge">Server Time: --:--</span>
+        <h1 class="hero-display">
+          IDLE GPU <span class="outline-word">COMPUTE</span><br />
+          <span class="serif-italic">verified</span> MARKETPLACE
+        </h1>
       </div>
-      <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 16px;">
-        Rent out idle PC GPU/RAM to AI companies with cryptographic task signing (<code style="color:#93c5fd;">matmul_chunk</code>, <code style="color:#93c5fd;">gradient_step</code>),
-        zero-mount sandbox isolation, spot-check anti-cheat verification, and live per-second compute ledger billing.
-      </p>
+      <div class="hero-meta">
+        <div style="display: flex; justify-content: flex-start;">
+          <span class="badge badge-green" id="serverClockBadge">Server Time: --:--</span>
+        </div>
+        <p class="hero-lead">
+          Rent out idle PC GPU/RAM to AI companies with cryptographic task signing (<code>matmul_chunk</code>, <code>gradient_step</code>),
+          zero-mount sandbox isolation, spot-check anti-cheat verification, and live per-second compute ledger billing.
+        </p>
+      </div>
+    </section>
+
+    <!-- Primary Portals -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Select Your Demo Role</span>
+        </div>
+        <span class="badge badge-blue">2-Node LAN Architecture</span>
+      </div>
 
       <div class="grid-2">
-        <div class="stat-box" style="border-color: rgba(59, 130, 246, 0.5);">
-          <div class="stat-label">Laptop A — AI Company & Coordinator Server</div>
-          <div style="font-size: 1.15rem; font-weight: 700; margin: 6px 0;">
-            Post Distributed AI Jobs & Watch Live Training Curves
+        <div class="stat-box" style="border-color: var(--border-lime); background: var(--surface-lime);">
+          <div class="stat-label">Laptop A — AI Company &amp; Coordinator Server</div>
+          <div style="font-family: var(--font-display); font-size: var(--text-xl); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; margin: var(--space-3) 0; color: var(--color-5);">
+            Post Distributed AI Jobs &amp; Watch Live Training Curves
           </div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+          <p style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-6);">
             Pre-seeded Company Account: <code>neurocorp</code> / <code>password123</code> ($250.00 balance)
           </p>
           <a href="/company" class="btn btn-primary">Open AI Company Portal &rarr;</a>
         </div>
 
-        <div class="stat-box" style="border-color: rgba(16, 185, 129, 0.5);">
-          <div class="stat-label">Laptop B — PC Provider Portal & Privacy Proof</div>
-          <div style="font-size: 1.15rem; font-weight: 700; margin: 6px 0;">
-            Auto-Detect GPU/RAM, Book Jobs, Verify Zero-Disk Access & Earn
+        <div class="stat-box">
+          <div class="stat-label">Laptop B — PC Provider Portal &amp; Privacy Proof</div>
+          <div style="font-family: var(--font-display); font-size: var(--text-xl); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; margin: var(--space-3) 0; color: var(--color-5);">
+            Auto-Detect GPU/RAM, Book Jobs, Verify Zero-Disk Access &amp; Earn
           </div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+          <p style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-6);">
             Pre-seeded Provider Account: <code>laptop_b_gamer</code> / <code>password123</code>
           </p>
-          <a href="/provider" class="btn btn-emerald">Open PC Provider Portal &rarr;</a>
+          <a href="/provider" class="btn btn-outline">Open PC Provider Portal &rarr;</a>
         </div>
       </div>
-    </div>
+    </section>
 
+    <!-- Setup & Security Guarantees -->
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
           <div class="card-title">Step-by-Step Two-Laptop Wi-Fi Setup</div>
           <span class="badge badge-blue" id="lanIpBadge">Coordinator IP: detecting...</span>
         </div>
-        <div style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 10px;">
-          <strong>1. On Laptop B (Provider PC)</strong>, open the Provider Portal in a browser at:
+        <div style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-3);">
+          <strong style="color: var(--color-3);">1. On Laptop B (Provider PC)</strong>, open the Provider Portal in a browser at:
         </div>
         <div class="code-block" id="portalUrlBlock">http://127.0.0.1:8000/provider</div>
 
-        <div style="font-size: 0.86rem; color: var(--text-muted); margin: 12px 0 8px;">
-          <strong>2. On Laptop B (or locally)</strong>, connect 1 or N outbound Worker Agents (no port forwarding required):
+        <div style="font-size: var(--text-sm); color: var(--color-2); margin: var(--space-5) 0 var(--space-3);">
+          <strong style="color: var(--color-3);">2. On Laptop B (or locally)</strong>, connect 1 or N outbound Worker Agents (no port forwarding required):
         </div>
         <div class="code-block" id="agentCmdBlock">python -m agent.worker --coordinator http://127.0.0.1:8000 --username laptop_b_gamer --password password123 --workers 2</div>
 
-        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 10px;">
-          Tip: Pass <code>--workers 1</code> vs <code>--workers 4</code> to demonstrate live multi-worker speedup on Distributed Matrix Multiplication or Data-Parallel MLP Training!
+        <div style="font-size: var(--text-xs); color: var(--color-2); margin-top: var(--space-4);">
+          Tip: Pass <code>--workers 1</code> vs <code>--workers 4</code> to demonstrate live multi-worker speedup on Distributed Matrix Multiplication or Data-Parallel MLP Training.
         </div>
       </div>
 
       <div class="card privacy-panel">
         <div class="card-header">
-          <div class="card-title">Security & Privacy Guarantees (Zero Arbitrary Code)</div>
+          <div class="card-title">Security &amp; Privacy Guarantees</div>
           <span class="badge badge-green">Enforced by Design</span>
         </div>
-        <ul style="font-size: 0.86rem; color: var(--text-main); padding-left: 18px; display: flex; flex-direction: column; gap: 8px;">
+        <ul style="font-size: var(--text-sm); color: var(--color-3); padding-left: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); line-height: 22.5px;">
           <li><strong>Cryptographic Whitelist Only:</strong> Server NEVER sends code, pickle, or shell commands. Only HMAC-SHA256 signed tasks of types <code>matmul_chunk</code> and <code>gradient_step</code> are accepted.</li>
           <li><strong>Pure Numeric Tensor AST Gate:</strong> The worker validates that every payload field is a nested numeric array of floats/ints before execution. Any file path or string is rejected immediately.</li>
           <li><strong>Zero Host Filesystem Access:</strong> Docker container runs with <code>--read-only --network none --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop ALL</code> and <strong>zero host volume mounts (<code>Mounts: []</code>)</strong>.</li>
-          <li><strong>Encrypted Wire Protocol:</strong> All WebSocket messages are encrypted & authenticated with Fernet (AES-128-CBC + HMAC-SHA256).</li>
+          <li><strong>Encrypted Wire Protocol:</strong> All WebSocket messages are encrypted &amp; authenticated with Fernet (AES-128-CBC + HMAC-SHA256).</li>
           <li><strong>Spot-Check Anti-Cheat Verifier:</strong> Coordinator recomputes sample tasks (or compares redundant runs) and slashes cheating workers automatically.</li>
         </ul>
       </div>
