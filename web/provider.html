@@ -3,35 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<<<<<<< Updated upstream
-  <title>PC Provider Portal — GPUShare Marketplace</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@400;500;800;900&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-=======
   <title>PC Provider Portal — NEXUS COMPUTE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
->>>>>>> Stashed changes
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-<<<<<<< Updated upstream
-      <span class="brand-badge">Provider Portal</span>
-      <span>GPUShare</span>
-      <span class="brand-sub">Idle GPU / RAM Console</span>
-    </div>
-    <nav class="nav-links" aria-label="Primary Navigation">
-=======
       <span class="brand-mark" aria-hidden="true">NC</span>
       <span>NEXUS COMPUTE</span>
       <span class="brand-subtitle">PC Provider Console</span>
     </div>
     <nav class="nav-links" aria-label="Primary navigation">
->>>>>>> Stashed changes
       <span class="badge badge-blue" id="providerUserBadge">Authenticating...</span>
       <span class="badge badge-green" id="providerEarningsBadge">Earnings: $0.0000</span>
       <a class="nav-pill" href="/">Network Hub</a>
@@ -51,22 +36,14 @@
     </div>
 
     <!-- Big Kill Switch + Hardware Telemetry Bar -->
-<<<<<<< Updated upstream
-    <div class="grid-2" style="margin-bottom: var(--space-6);">
-=======
     <section class="grid-2" style="margin-bottom: var(--space-8);">
->>>>>>> Stashed changes
       <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div class="card-header" style="margin-bottom: var(--space-3);">
             <div class="card-title">Instant Hardware Kill Switch</div>
             <span class="badge badge-green" id="killswitchStateBadge">STATUS: ACTIVE</span>
           </div>
-<<<<<<< Updated upstream
-          <p style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-4);">
-=======
           <p style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-6);">
->>>>>>> Stashed changes
             One click halts all incoming tasks immediately, sends an encrypted pause control frame to your Worker Agent, and returns in-flight tasks to the Coordinator queue.
           </p>
         </div>
@@ -83,33 +60,20 @@
         <div class="grid-3">
           <div class="stat-box">
             <div class="stat-label">GPU / Compute Util</div>
-<<<<<<< Updated upstream
-            <div class="stat-value lime" id="teleUtil">0.0%</div>
-            <div class="progress-track" style="margin-top:var(--space-2);">
-=======
             <div class="stat-value" id="teleUtil" style="color: var(--color-4);">0.0%</div>
             <div class="progress-track" style="margin-top: var(--space-2);">
->>>>>>> Stashed changes
               <div class="progress-fill" id="teleUtilBar" style="width: 0%;"></div>
             </div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Core Temperature</div>
             <div class="stat-value" id="teleTemp">42.0°C</div>
-<<<<<<< Updated upstream
-            <div style="font-size: var(--text-xs); color: var(--color-2); margin-top: var(--space-1);" id="teleCores">CPU/GPU Thermal</div>
-=======
             <div class="stat-sub" id="teleCores">CPU/GPU Thermal</div>
->>>>>>> Stashed changes
           </div>
           <div class="stat-box">
             <div class="stat-label">System RAM Usage</div>
             <div class="stat-value" id="teleRam">0.0 GB</div>
-<<<<<<< Updated upstream
-            <div class="progress-track" style="margin-top:var(--space-2);">
-=======
             <div class="progress-track" style="margin-top: var(--space-2);">
->>>>>>> Stashed changes
               <div class="progress-fill" id="teleRamBar" style="width: 0%;"></div>
             </div>
           </div>
@@ -135,18 +99,6 @@
 
           <div id="reducedIsolationWarning" class="warning-banner" style="display: none;"></div>
 
-<<<<<<< Updated upstream
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-4);">
-            <div class="stat-box">
-              <div class="stat-label">Container Host Volume Mounts</div>
-              <div class="stat-value lime" style="font-size: var(--text-lg);" id="proofMounts">[] (0 Mounts)</div>
-              <div style="font-size: var(--text-xs); color: var(--color-2); margin-top: var(--space-1);">Zero access to personal files/disk</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">Whitelisted Signed Operations</div>
-              <div class="stat-value" style="color: var(--color-3); font-size: var(--text-base); margin-top: var(--space-2); font-family: var(--font-mono);" id="proofWhitelist">matmul_chunk, gradient_step</div>
-              <div style="font-size: var(--text-xs); color: var(--color-2); margin-top: var(--space-1);">All other task types rejected</div>
-=======
           <div class="grid-2" style="gap: var(--space-4); margin-bottom: var(--space-6);">
             <div class="stat-box" style="background: rgba(0, 0, 0, 0.35);">
               <div class="stat-label">Container Host Volume Mounts</div>
@@ -157,22 +109,10 @@
               <div class="stat-label">Whitelisted Signed Operations</div>
               <div class="stat-value" style="font-size: var(--text-lg); margin-top: var(--space-2); color: var(--color-5);" id="proofWhitelist">matmul_chunk, gradient_step</div>
               <div class="stat-sub">All other task types rejected</div>
->>>>>>> Stashed changes
             </div>
           </div>
 
           <!-- Clean Visual Security Checklist Table -->
-<<<<<<< Updated upstream
-          <table style="background: var(--bg); border: 1px solid var(--border); margin-bottom: var(--space-4); font-size: var(--text-xs);">
-            <tbody>
-              <tr>
-                <td style="color: var(--color-2); width: 42%;">Arbitrary Code / Shell Exec</td>
-                <td><span class="badge badge-green">BLOCKED</span> <span style="font-size:var(--text-xs); color: var(--color-3);">HMAC-SHA256 Signed Whitelist Only</span></td>
-              </tr>
-              <tr>
-                <td style="color: var(--color-2);">Payload Validation Gate</td>
-                <td><span class="badge badge-green">ACTIVE</span> <span style="font-size:var(--text-xs); color: var(--color-3);">Strict Numeric Tensor AST Check (No Paths)</span></td>
-=======
           <table style="background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-subtle); margin-bottom: var(--space-6); font-size: var(--text-xs);">
             <tbody>
               <tr>
@@ -182,7 +122,6 @@
               <tr>
                 <td style="color: var(--color-2);">Payload Validation Gate</td>
                 <td><span class="badge badge-green">ACTIVE</span> <span>Strict Numeric Tensor AST Check (No Paths)</span></td>
->>>>>>> Stashed changes
               </tr>
               <tr>
                 <td style="color: var(--color-2);">Filesystem &amp; Scratch Space</td>
@@ -195,18 +134,6 @@
             </tbody>
           </table>
 
-<<<<<<< Updated upstream
-          <details style="margin-bottom: var(--space-4); font-size: var(--text-xs); color: var(--color-2);">
-            <summary style="cursor: pointer; user-select: none; color: var(--color-4);">Inspect Raw Sandbox Attestation Payload (Optional)</summary>
-            <div class="code-block" id="privacyProofJson" style="font-size: var(--text-xs); margin-top: var(--space-2);"></div>
-          </details>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2);">
-            <span style="font-size: var(--text-xs); color: var(--color-2);">
-              Want to prove the Coordinator catches tampered tensors?
-            </span>
-            <button class="btn btn-amber" style="padding: var(--space-2) var(--space-4); font-size: var(--text-xs);" onclick="armCheatSimulation()">
-=======
           <details style="margin-bottom: var(--space-6); font-size: var(--text-xs); color: var(--color-2);">
             <summary style="cursor: pointer; user-select: none; color: var(--color-4); font-weight: var(--weight-medium);">
               Inspect Raw Sandbox Attestation Payload (Optional)
@@ -219,7 +146,6 @@
               Want to verify the Coordinator catches tampered tensors?
             </span>
             <button type="button" class="btn btn-amber" style="padding: 6px 14px; font-size: 12px;" onclick="armCheatSimulation()">
->>>>>>> Stashed changes
               Simulate Byzantine/Corrupted Tensor (Test Anti-Cheat)
             </button>
           </div>
@@ -230,13 +156,8 @@
             <div class="card-title">Set Available Hours &amp; Time Slot Enforcement</div>
             <span class="badge badge-blue" id="serverTimeNow">Server Time: --:--</span>
           </div>
-<<<<<<< Updated upstream
-          <p style="font-size: var(--text-xs); color: var(--color-2); margin-bottom: var(--space-3);">
-            The Coordinator enforces that tasks are <strong>only dispatched inside your declared availability window and booked job slot</strong>. Try setting a future slot (e.g. <code>23:50</code>–<code>23:59</code>) to watch the scheduler hold task dispatch!
-=======
           <p style="font-size: var(--text-sm); color: var(--color-2); margin-bottom: var(--space-6);">
             The Coordinator enforces that tasks are <strong style="color: var(--color-5);">only dispatched inside your declared availability window and booked job slot</strong>. Set a future slot (e.g. <code>23:50</code>–<code>23:59</code>) to hold task dispatch.
->>>>>>> Stashed changes
           </p>
           <form onsubmit="saveAvailability(event)" class="grid-3" style="align-items: end; gap: var(--space-4);">
             <div class="form-group" style="margin-bottom: 0;">
@@ -571,21 +492,6 @@
         }
 
         return `
-<<<<<<< Updated upstream
-          <div style="padding: var(--space-4); background: var(--surface-1); border: 1px solid ${myBooking ? 'var(--border-lime)' : 'var(--border)'}; margin-bottom: var(--space-3);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); flex-wrap: wrap;">
-              <div style="flex: 1; min-width: 220px;">
-                <div style="font-weight: 700; font-size: var(--text-base); color: var(--color-5);">
-                  Job #${j.id}: ${j.title}
-                </div>
-                <div style="font-size: var(--text-xs); color: var(--color-4); margin-top: var(--space-1);">
-                  Calculation: <strong>${calcDesc}</strong> (<code>${j.task_type}</code>)
-                </div>
-                <div style="font-size: var(--text-xs); color: var(--color-2); margin-top: var(--space-1);">
-                  Company: <strong style="color:var(--color-3);">${j.company_name}</strong> · Progress: ${j.completed_tasks}/${j.total_tasks} tasks (${pct}%) · Window: <code>${j.window_start}–${j.window_end}</code>
-                </div>
-                <div class="progress-track" style="margin-top: var(--space-2); height: 7px;">
-=======
           <div style="padding: 14px; background: var(--surface-elevated); border: 1px solid ${myBooking ? 'var(--status-warn-border)' : 'var(--border-subtle)'}; margin-bottom: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
               <div style="flex: 1; min-width: 220px;">
@@ -599,16 +505,11 @@
                   Company: <strong style="color:var(--color-5);">${j.company_name}</strong> · Progress: ${j.completed_tasks}/${j.total_tasks} tasks (${pct}%) · Window: <code>${j.window_start}–${j.window_end}</code>
                 </div>
                 <div class="progress-track" style="margin-top: 8px; height: 7px;">
->>>>>>> Stashed changes
                   <div class="progress-fill" style="width: ${pct}%;"></div>
                 </div>
               </div>
               <div style="text-align: right;">
-<<<<<<< Updated upstream
-                <div style="font-family: var(--font-display); font-size: var(--text-xl); font-weight: 900; color: var(--color-4); line-height: 1;">
-=======
                 <div style="font-family: var(--font-display); font-size: 28px; font-weight: var(--weight-black); color: var(--color-4); line-height: 1;">
->>>>>>> Stashed changes
                   $${j.price_per_hour.toFixed(2)}/hr
                 </div>
                 ${actionHtml}
@@ -634,21 +535,13 @@
       document.getElementById('totalTasksEarnedBadge').textContent = `${myLedger.length} Verified Tasks Paid`;
       const lBody = document.getElementById('providerLedgerBody');
       if (myLedger.length === 0) {
-<<<<<<< Updated upstream
-        lBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--color-2);">No tasks billed yet. Click "Accept &amp; Execute Job" above!</td></tr>`;
-=======
         lBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--color-2);">No tasks billed yet. Click "Accept &amp; Execute Job" above.</td></tr>`;
->>>>>>> Stashed changes
       } else {
         lBody.innerHTML = myLedger.map(l => `
           <tr>
             <td style="font-family:var(--font-mono);">#${l.id}</td>
             <td style="font-family:var(--font-mono);">Job #${l.job_id}</td>
-<<<<<<< Updated upstream
-            <td style="font-family:var(--font-mono); color:var(--color-4);">${l.task_id}</td>
-=======
             <td style="font-family:var(--font-mono);">${l.task_id}</td>
->>>>>>> Stashed changes
             <td>${l.company_name}</td>
             <td style="font-family:var(--font-mono);">${l.compute_seconds.toFixed(3)}s</td>
             <td style="font-family:var(--font-mono);">$${l.price_per_hour.toFixed(2)}/hr</td>
