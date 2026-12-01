@@ -489,9 +489,8 @@
 
     function onPresetServerChange() {
       const kind = document.getElementById('presetServerSelect').value;
-      const port = (latestState && latestState.port) ? latestState.port : 8080;
       document.getElementById('remoteCompanyServerUrl').value =
-        `http://127.0.0.1:${port}/api/company-server/mock-workload?kind=${kind}`;
+        `${window.location.origin}/api/company-server/mock-workload?kind=${kind}`;
     }
 
     async function connectAndPullFromCompanyServer() {
@@ -852,6 +851,10 @@
     }
 
     (async () => {
+      document.getElementById('remoteCompanyServerUrl').value =
+        `${window.location.origin}/api/company-server/mock-workload?kind=matmul`;
+      document.getElementById('remoteCompanyCallbackUrl').value =
+        `${window.location.origin}/api/company-server/mock-receiver`;
       await ensureCompanyAuth();
       await fetchLiveState();
       setInterval(fetchLiveState, 1000);

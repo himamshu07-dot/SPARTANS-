@@ -65,6 +65,11 @@
             </div>
           </div>
         </div>
+        <div id="connectAgentHint" style="margin-top: 10px; padding: 8px 10px; background: #070a12; border: 1px dashed rgba(59,130,246,0.5); border-radius: 6px; font-size: 0.78rem; color: var(--text-muted);">
+          <div><strong>To connect this laptop's GPU</strong>, run in a terminal on this laptop:</div>
+          <code id="connectAgentCmdLinux" style="display:block; color:#93c5fd; margin-top:4px; font-family:var(--mono);">./run_agent.sh http://127.0.0.1:8080 1</code>
+          <code id="connectAgentCmdWin" style="display:block; color:#6ee7b7; margin-top:2px; font-family:var(--mono);">python -m agent.worker --coordinator http://127.0.0.1:8080 --workers 1</code>
+        </div>
       </div>
     </div>
 
@@ -342,6 +347,15 @@
 
       const myWorkers = workers.filter(w => !prov || w.provider_id === prov.id);
       const hasGpuWorker = myWorkers.some(w => Boolean(w.specs && w.specs.has_gpu));
+      const coordOrigin = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+        ? `http://${latestState.lan_ip}:${latestState.port || window.location.port || 8080}`
+        : window.location.origin;
+      const hintBox = document.getElementById('connectAgentHint');
+      if (hintBox) {
+        hintBox.style.display = hasGpuWorker ? 'none' : 'block';
+        document.getElementById('connectAgentCmdLinux').textContent = `Linux/Mac: ./run_agent.sh ${coordOrigin} 1`;
+        document.getElementById('connectAgentCmdWin').textContent = `Windows:   python -m agent.worker --coordinator ${coordOrigin} --workers 1`;
+      }
       if (myWorkers.length > 0) {
         const w = myWorkers.find(x => x.specs && x.specs.has_gpu) || myWorkers[0];
         const devBadge = document.getElementById('detectedDeviceName');
